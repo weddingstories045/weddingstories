@@ -15,5 +15,36 @@
     "instagram": "https://www.instagram.com/wedding_stories_jaipur/",
     "formEndpoint": ""
   },
-  "stories": []
+  "stories": [
+    {
+      "id": "1a8apshf",
+      "slug": "test-01",
+      "title": "TEST 01",
+      "location": "JAIPUR",
+      "date": "DEC 2026",
+      "description": "Whatever i want to say",
+      "published": true,
+      "cover": null,
+      "images": [
+        {
+          "id": "97exsd01",
+          "full": "images/1a8apshf/mxiqcgn5yp431ehw.jpg",
+          "thumb": "images/1a8apshf/t-mxiqcgn5yp431ehw.jpg",
+          "caption": ""
+        },
+        {
+          "id": "dhrgbebj",
+          "full": "images/1a8apshf/mxiqch03b8tfbrsh.jpg",
+          "thumb": "images/1a8apshf/t-mxiqch03b8tfbrsh.jpg",
+          "caption": ""
+        },
+        {
+          "id": "rnryqazl",
+          "full": "images/1a8apshf/mxiqch7ehf21o5oo.jpg",
+          "thumb": "images/1a8apshf/t-mxiqch7ehf21o5oo.jpg",
+          "caption": ""
+        }
+      ]
+    }
+  ]
 }
