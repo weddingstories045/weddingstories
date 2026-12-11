@@ -38,7 +38,7 @@ async function connect(c) {
   let raw;
   try { raw = await (await gh(`${repoPath()}/contents/data/site.json?ref=${cfg.branch}&t=${Date.now()}`, { raw: true, headers: { Accept: 'application/vnd.github.raw+json' } })).text(); } catch (e) { raw = null; }
   data = raw ? JSON.parse(raw) : { settings: {}, stories: [] };
-  data.stories = data.stories || []; data.settings = data.settings || {};
+  data.stories = data.stories || []; data.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
   orig = JSON.stringify(data); pending.clear();
   store.set({ owner: cfg.owner, repo: cfg.repo, token: cfg.token });
 }
