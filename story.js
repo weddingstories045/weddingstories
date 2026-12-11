@@ -3,17 +3,19 @@
   const main = $('#main');
   let data;
   try { data = await loadSite(); } catch (e) { main.innerHTML = '<div class="story-head"><h1>Error</h1></div>'; return; }
-  const s = data.settings; applyChrome(s);
+  const s = data.settings; applyChrome(s, 'stories');
   const list = shown(data);
   const st = list.find((x) => x.slug === slug);
-  if (!st) { main.innerHTML = '<div class="story-head"><h1>Not found</h1><p><a href="./">Back home</a></p></div>'; return; }
+  if (!st) { main.innerHTML = '<div class="story-head"><h1>Not found</h1><p><a href="stories.html">Back to stories</a></p></div>'; return; }
   const idx = list.indexOf(st), next = list.length > 1 ? list[(idx + 1) % list.length] : null;
   document.title = `${st.title} | ${s.siteName}`;
   const meta = [st.location, st.date].filter(Boolean).map(esc).join(' &nbsp;//&nbsp; ');
   main.innerHTML = `
-    <div class="story-head"><h1>${esc(st.title)}</h1>${meta ? `<div class="meta">${meta}</div>` : ''}${st.description ? `<p>${esc(st.description)}</p>` : ''}</div>
+    ${st.banner ? `<div class="story-banner"><img src="${esc(st.banner)}" alt="${esc(st.title)}"></div>` : ''}
+    <div class="story-head"><h1>${esc(st.title)}</h1>${meta ? `<div class="meta">${meta}</div>` : ''}${st.description ? `<p>${esc(st.description)}</p>` : ''}<div class="acts center">${actionsHTML(st)}</div></div>
     <div class="wrap"><div class="gallery" id="gal">${st.images.map((im, i) => `<figure data-i="${i}"><img src="${im.thumb}" alt="${esc(im.caption || st.title)}" loading="${i < 4 ? 'eager' : 'lazy'}"></figure>`).join('')}</div></div>
     ${next ? `<div class="next"><small>Next story</small><a href="story.html?s=${encodeURIComponent(next.slug)}">${esc(next.title)} &rarr;</a></div>` : ''}`;
+  bindActions(main, list);
   document.querySelectorAll('.gallery img').forEach((im) => { im.complete ? im.classList.add('loaded') : im.addEventListener('load', () => im.classList.add('loaded')); });
 
   const lb = $('#lb'), lbImg = $('img', lb), cap = $('.c', lb); let i = 0;
