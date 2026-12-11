@@ -134,3 +134,24 @@ section.block.first{border-top:0;padding-top:70px}
   .hero-copy{padding:56px 22px 24px}
   section.block.first{padding-top:44px}
 }
+
+/* ===== v4: logo on the left with the name beside it; Instagram top-right (not in the menu) ===== */
+header.top{align-items:stretch;padding:14px 0 0;gap:0}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1280px;width:100%;margin:0 auto;padding:0 28px}
+.brand{flex-direction:row;align-items:center;text-align:left;gap:16px;min-width:0}
+.brand .txt{display:flex;flex-direction:column;min-width:0}
+.logo-img{width:68px;height:68px;margin:0;flex:none}
+.brand .name{font-size:clamp(22px,3.2vw,34px);white-space:nowrap}
+.brand .tag{font-size:9.5px;margin-top:4px}
+.top-row a.ig{display:inline-flex;color:var(--ink);padding:6px;flex:none}
+.top-row a.ig:hover{color:var(--accent)}
+nav.main{margin-top:14px;padding:12px 0 13px}
+@media(max-width:860px){
+  header.top{padding:10px 0 0}
+  .top-row{padding:0 14px}
+  .brand{gap:10px}
+  .logo-img{width:54px;height:54px}
+  .brand .name{font-size:clamp(17px,5.6vw,22px);letter-spacing:.05em}
+  .brand .tag{font-size:8px;letter-spacing:.2em}
+  nav.main{margin-top:10px}
+}
