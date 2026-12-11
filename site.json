@@ -1,0 +1,18 @@
+{
+  "settings": {
+    "siteName": "Your Name",
+    "tagline": "Wedding Photographer",
+    "heroTitle": "You Feel. I Focus. We Frame.",
+    "heroText": "A wedding is the validation of love and a chronological record of a couple's journey. I photograph the in-between moments, the quiet glances and the loud laughter, so you can relive them for a lifetime.",
+    "heroQuote": "We are creating fiction out of reality.",
+    "storiesHeading": "Real Love Stories",
+    "aboutTitle": "About",
+    "aboutText": "Hi, I'm a documentary-style wedding photographer. Tell me about your story, your people and your dream day, and let's make something timeless together.",
+    "aboutImage": "",
+    "email": "hello@example.com",
+    "phone": "",
+    "instagram": "https://instagram.com/",
+    "formEndpoint": ""
+  },
+  "stories": []
+}
