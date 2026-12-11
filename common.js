@@ -1,10 +1,30 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // All paths are RELATIVE so the site works at https://user.github.io/repo-name/
+const DEFAULT_SETTINGS = {
+  "siteName": "Your Name",
+  "tagline": "Wedding Photographer",
+  "heroTitle": "You Feel. I Focus. We Frame.",
+  "heroText": "A wedding is the validation of love and a chronological record of a couple's journey. I photograph the in-between moments, the quiet glances and the loud laughter, so you can relive them for a lifetime.",
+  "heroQuote": "We are creating fiction out of reality.",
+  "storiesHeading": "Real Love Stories",
+  "aboutTitle": "About",
+  "aboutText": "Hi, I'm a documentary-style wedding photographer. Tell me about your story, your people and your dream day, and let's make something timeless together.",
+  "aboutImage": "",
+  "email": "hello@example.com",
+  "phone": "",
+  "instagram": "https://instagram.com/",
+  "formEndpoint": ""
+};
+// If data/site.json does not exist yet (before the first publish), fall back to defaults.
 async function loadSite() {
-  const r = await fetch('data/site.json?t=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) throw new Error('Could not load data/site.json');
-  return r.json();
+  let d = { settings: {}, stories: [] };
+  try {
+    const r = await fetch('data/site.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) d = await r.json();
+  } catch (_) {}
+  d.settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) }; d.stories = d.stories || [];
+  return d;
 }
 const coverOf = (s) => s.images.find((i) => i.id === s.cover) || s.images[0];
 const shown = (d) => d.stories.filter((s) => s.published && s.images.length);
