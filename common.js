@@ -47,15 +47,17 @@ function applyChrome(s, page) {
   page = page || document.body.dataset.page || '';
   const nav = [['home', 'Home', './'], ['stories', 'Stories', 'stories.html'], ['about', 'About', 'about.html'], ['enquire', 'Enquire', 'enquire.html']];
   const hdr = $('#hdr');
+  const igLink = s.instagram ? `<a class="ig" href="${esc(s.instagram)}" target="_blank" rel="noopener" aria-label="Instagram ${esc(igHandle(s.instagram))}" title="${esc(igHandle(s.instagram))}">${IG_SVG}</a>` : '';
   if (hdr) hdr.innerHTML = `
-    <a class="brand" href="./">
-      ${s.logo ? `<img class="logo-img" src="${esc(s.logo)}" alt="${esc(s.siteName)} logo" onerror="this.remove()">` : ''}
-      <span class="name">${esc(s.siteName)}</span>
-      <span class="tag">${esc(s.tagline)}</span>
-    </a>
+    <div class="top-row">
+      <a class="brand" href="./">
+        ${s.logo ? `<img class="logo-img" src="${esc(s.logo)}" alt="${esc(s.siteName)} logo" onerror="this.remove()">` : ''}
+        <span class="txt"><span class="name">${esc(s.siteName)}</span><span class="tag">${esc(s.tagline)}</span></span>
+      </a>
+      ${igLink}
+    </div>
     <nav class="main">
       ${nav.map(([k, l, h]) => `<a href="${h}" class="${k === page ? 'on' : ''}">${l}</a>`).join('')}
-      ${s.instagram ? `<a class="ig" href="${esc(s.instagram)}" target="_blank" rel="noopener" aria-label="Instagram ${esc(igHandle(s.instagram))}" title="${esc(igHandle(s.instagram))}">${IG_SVG}</a>` : ''}
     </nav>`;
   const ftr = $('#ftr');
   if (ftr) ftr.innerHTML = `
