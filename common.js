@@ -16,6 +16,8 @@ const DEFAULT_SETTINGS = {
   email: 'hello@example.com',
   phone: '',
   instagram: 'https://www.instagram.com/wedding_stories_jaipur/',
+  footerText: 'Wedding Stories Jaipur',
+  whatsapp: '',
   formEndpoint: '',
 };
 // Placeholder values from the first version: replaced automatically by the new defaults.
@@ -61,9 +63,7 @@ function applyChrome(s, page) {
       ${nav.map(([k, l, h]) => `<a href="${h}" class="${k === page ? 'on' : ''}">${l}</a>`).join('')}
     </nav>`;
   const ftr = $('#ftr');
-  if (ftr) ftr.innerHTML = `
-    ${s.instagram ? `<a class="ig-foot" href="${esc(s.instagram)}" target="_blank" rel="noopener">${IG_SVG}<span>${esc(igHandle(s.instagram))}</span></a>` : '<span></span>'}
-    <div>&copy; ${new Date().getFullYear()} ${esc(s.siteName)}</div>`;
+  if (ftr) ftr.textContent = `\u00A9 ${new Date().getFullYear()} ${s.footerText || s.siteName}`;
 }
 
 // ---------- like + share ----------
