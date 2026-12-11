@@ -268,7 +268,7 @@ async function upload(files) {
 const FIELDS = [
   ['siteName', 'Site / photographer name'], ['tagline', 'Tagline (under logo)'], ['heroTitle', 'Home headline'], ['heroText', 'Home intro paragraph', 'ta'],
   ['heroQuote', 'Highlighted quote'], ['storiesHeading', 'Stories section heading'], ['storiesSubtitle', 'Stories section sub-heading'], ['aboutTitle', 'About title'], ['aboutText', 'About text', 'ta'],
-  ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
+  ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['footerText', 'Footer text (after the year)'], ['whatsapp', 'WhatsApp number for enquiries, with country code, digits only (e.g. 919876543210)'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
 ];
 function renderSettings() {
   const s = data.settings;
