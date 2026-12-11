@@ -100,14 +100,21 @@
       const f = Object.fromEntries(new FormData(e.target)); if (f.website) return;
       const msg = $('#enqMsg'); msg.className = 'msg';
       const text = `Name: ${f.name}\nEmail: ${f.email}\nPhone: ${f.phone || '-'}\nWedding date: ${f.date || '-'}\nLocation: ${f.location || '-'}\n\n${f.message}`;
-      if (s.formEndpoint) {
+      const wa = String(s.whatsapp || '').replace(/\D/g, '');
+      let sent = false;
+      if (s.formEndpoint) {   // goes straight to your email inbox (Formspree etc.)
         msg.textContent = 'Sending...';
         try {
           const r = await fetch(s.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(f) });
-          if (!r.ok) throw new Error();
-          msg.className = 'msg ok'; msg.textContent = 'Thank you! Your enquiry has been sent.'; e.target.reset();
-        } catch (_) { msg.className = 'msg err'; msg.textContent = 'Could not send. Please email me directly.'; }
-      } else {
+          if (!r.ok) throw new Error(); sent = true;
+        } catch (_) { if (!wa) { msg.className = 'msg err'; msg.textContent = 'Could not send. Please email me directly.'; return; } }
+      }
+      if (wa) {               // opens WhatsApp with the message ready to send
+        msg.className = 'msg ok'; msg.textContent = sent ? 'Sent! Opening WhatsApp so you can message me too...' : 'Opening WhatsApp...';
+        e.target.reset(); setTimeout(() => (location.href = `https://wa.me/${wa}?text=${encodeURIComponent('Hi! ' + text)}`), 700);
+      } else if (sent) {
+        msg.className = 'msg ok'; msg.textContent = 'Thank you! Your enquiry has been sent.'; e.target.reset();
+      } else {     // fallback: visitor's email app
         location.href = `mailto:${s.email}?subject=${encodeURIComponent('Wedding enquiry from ' + f.name)}&body=${encodeURIComponent(text)}`;
         msg.className = 'msg ok'; msg.textContent = 'Your email app should open with the message ready to send.';
       }
