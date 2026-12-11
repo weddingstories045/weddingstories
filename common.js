@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
   heroText: "A wedding is the validation of love and a chronological record of a couple's journey. I photograph the in-between moments, the quiet glances and the loud laughter, so you can relive them for a lifetime.",
   heroQuote: 'We are creating fiction out of reality.',
   storiesHeading: 'Real Love Stories',
+  storiesSubtitle: 'Moments we were lucky enough to witness',
   aboutTitle: 'About',
   aboutText: "Hi, I'm a documentary-style wedding photographer based in Jaipur. Tell me about your story, your people and your dream day, and let's make something timeless together.",
   aboutImage: '',
@@ -61,6 +62,34 @@ function applyChrome(s, page) {
     </nav>`;
   const ftr = $('#ftr');
   if (ftr) ftr.innerHTML = `
-    ${s.instagram ? `<a class="ig-foot" href="${esc(s.instagram)}" target="_blank" rel="noopener">${IG_SVG}<span>${esc(igHandle(s.instagram))}</span></a>` : ''}
+    ${s.instagram ? `<a class="ig-foot" href="${esc(s.instagram)}" target="_blank" rel="noopener">${IG_SVG}<span>${esc(igHandle(s.instagram))}</span></a>` : '<span></span>'}
     <div>&copy; ${new Date().getFullYear()} ${esc(s.siteName)}</div>`;
 }
+
+// ---------- like + share ----------
+const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.8 6.3 4.8c2 0 3.5 1 4.4 2.5.4.6 1 .6 1.4 0 .9-1.5 2.4-2.5 4.4-2.5 3.6 0 5.4 3.6 3.9 7C19.5 16.4 12 21 12 21z"/></svg>';
+const SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>';
+function likedSet() { try { return new Set(JSON.parse(localStorage.getItem('ws_likes') || '[]')); } catch (_) { return new Set(); } }
+function pubToast(msg) {
+  let t = $('#pubToast'); if (!t) { t = document.createElement('div'); t.id = 'pubToast'; t.className = 'pub-toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(pubToast.t); pubToast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+const actionsHTML = (st) => { const l = likedSet().has(st.id); return `<button class="act" data-share="${st.id}">${SHARE}<span>Share</span></button><button class="act like ${l ? 'liked' : ''}" data-like="${st.id}">${HEART}<span>${l ? 'Liked' : 'Like'}</span></button>`; };
+// Likes are remembered in this visitor's browser; Share uses the phone's share sheet (or copies the link).
+function bindActions(root, list) {
+  root.addEventListener('click', async (e) => {
+    const lk = e.target.closest('[data-like]'), sh = e.target.closest('[data-share]');
+    if (lk) {
+      const set = likedSet(), id = lk.dataset.like; set.has(id) ? set.delete(id) : set.add(id);
+      try { localStorage.setItem('ws_likes', JSON.stringify([...set])); } catch (_) {}
+      const on = set.has(id); lk.classList.toggle('liked', on); lk.querySelector('span').textContent = on ? 'Liked' : 'Like';
+    }
+    if (sh) {
+      const st = list.find((x) => x.id === sh.dataset.share); if (!st) return;
+      const url = new URL('story.html?s=' + encodeURIComponent(st.slug), location.href).href;
+      if (navigator.share) { try { await navigator.share({ title: st.title, text: st.title, url }); } catch (_) {} return; }
+      try { await navigator.clipboard.writeText(url); pubToast('Link copied'); } catch (_) { prompt('Copy this link', url); }
+    }
+  });
+}
+const excerpt = (t, n = 150) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '...' : t; };
