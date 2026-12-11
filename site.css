@@ -18,7 +18,7 @@ header.top{background:var(--bg);padding:14px 0 0}
 .brand .tag{font-family:var(--sans);font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute);margin-top:5px}
 .top-row a.ig{display:inline-flex;padding:6px;flex:none}
 .top-row a.ig:hover{color:var(--accent)}
-nav.main{display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px 16px;width:100%;margin:12px 0 0;padding:14px max(22px,calc((100% - 1280px)/2 + 22px)) 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+nav.main{display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px 26px;width:100%;margin:12px 0 0;padding:14px max(22px,calc((100% - 1280px)/2 + 22px)) 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 nav.main a{flex:none;font-family:var(--sans);font-size:11px;letter-spacing:.2em;text-transform:uppercase;padding:6px 0;border-bottom:1px solid transparent;transition:.25s}
 nav.main a:hover,nav.main a.on{border-color:var(--ink)}
 
@@ -144,7 +144,7 @@ footer{display:block;text-align:center;max-width:1280px;margin:50px auto 0;paddi
   .logo-img{width:54px;height:54px}
   .brand .name{font-size:clamp(17px,5.6vw,22px);letter-spacing:.06em}
   .brand .tag{font-size:7.5px;letter-spacing:.2em}
-  nav.main{margin-top:8px;padding:12px 14px 14px;gap:6px 12px}
+  nav.main{margin-top:8px;padding:12px 14px 14px;gap:6px 18px}
   nav.main a{font-size:10.5px;letter-spacing:.14em}
   .hero{width:calc(100% - 36px);aspect-ratio:4/3}
   .arr{width:34px;height:54px}
