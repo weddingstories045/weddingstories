@@ -38,7 +38,7 @@ async function connect(c) {
   let raw;
   try { raw = await (await gh(`${repoPath()}/contents/data/site.json?ref=${cfg.branch}&t=${Date.now()}`, { raw: true, headers: { Accept: 'application/vnd.github.raw+json' } })).text(); } catch (e) { raw = null; }
   data = raw ? JSON.parse(raw) : { settings: {}, stories: [] };
-  data.stories = data.stories || []; data.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+  data.stories = data.stories || []; data.settings = mergeSettings(data.settings);
   orig = JSON.stringify(data); pending.clear();
   store.set({ owner: cfg.owner, repo: cfg.repo, token: cfg.token });
 }
@@ -71,8 +71,9 @@ function paintState() {
 addEventListener('beforeunload', (e) => { if (cfg && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 const pathsOf = (d) => {
   const set = new Set();
-  d.stories.forEach((s) => s.images.forEach((i) => { set.add(i.full); set.add(i.thumb); }));
+  d.stories.forEach((s) => { s.images.forEach((i) => { set.add(i.full); set.add(i.thumb); }); if (s.banner) set.add(s.banner); });
   if (d.settings.aboutImage) set.add(d.settings.aboutImage);
+  if (d.settings.logo) set.add(d.settings.logo);
   return set;
 };
 function busy(show, title, pct, msg) {
@@ -134,10 +135,15 @@ $('#cGo').onclick = async () => {
 };
 function showApp() { $('#setup').hidden = true; $('#app').hidden = false; paintState(); render(); }
 $('#logout').onclick = () => { if (isDirty() && !confirm('You have unpublished changes. Disconnect anyway?')) return; store.set(null); location.reload(); };
-document.querySelectorAll('aside [data-tab]').forEach((b) => (b.onclick = () => {
-  tab = b.dataset.tab; current = null; document.querySelectorAll('aside [data-tab]').forEach((x) => x.classList.toggle('on', x === b)); render();
-}));
-function render() { paintState(); ({ stories: renderStories, settings: renderSettings })[tab](); }
+document.querySelectorAll('#tabs [data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; current = null; render(); }));
+$('#backTop').onclick = () => { current = null; render(); };
+function paintHeader() {
+  $('#tabs').hidden = !!current; $('#backTop').hidden = !current;
+  $('#crumb').textContent = current ? current.title : 'Admin';
+  document.querySelectorAll('#tabs [data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
+  window.scrollTo(0, 0);
+}
+function render() { paintState(); paintHeader(); ({ stories: renderStories, settings: renderSettings })[tab](); }
 function changed() { paintState(); }
 
 // ---------- sortable helper ----------
@@ -173,21 +179,20 @@ function renderStories() {
   $('#createBtn').onclick = () => {
     const title = $('#nTitle').value.trim(); if (!title) return toast('Title is required', true);
     const s = { id: uid(), slug: uniqueSlug(title), title, location: $('#nLoc').value.trim(), date: $('#nDate').value.trim(), description: $('#nDesc').value.trim(), published: true, cover: null, images: [] };
-    data.stories.unshift(s); current = s; changed(); drawStory();
+    data.stories.unshift(s); current = s; changed(); render();
   };
   const box = $('#cards'); if (!box) return;
   box.innerHTML = data.stories.map((s) => { const c = coverOf(s); return `<div class="card" draggable="true" data-id="${s.id}">
       <span class="badge ${s.published ? '' : 'draft'}">${s.published ? 'Published' : 'Draft'}</span>
       <div class="th" style="${c ? `background-image:url('${src(c.thumb)}')` : ''}">${c ? '' : 'No photos yet'}</div>
       <div class="info"><b>${esc(s.title)}</b><small>${esc(s.location || '')}${s.location ? ' &middot; ' : ''}${s.images.length} photo${s.images.length === 1 ? '' : 's'}</small></div></div>`; }).join('');
-  makeSortable(box, '.card', (ids) => { reorder(data.stories, ids); changed(); }, (el) => el.dataset.id, (el) => { current = data.stories.find((s) => s.id === el.dataset.id); drawStory(); });
+  makeSortable(box, '.card', (ids) => { reorder(data.stories, ids); changed(); }, (el) => el.dataset.id, (el) => { current = data.stories.find((s) => s.id === el.dataset.id); render(); });
 }
 
 // ---------- single story ----------
 function drawStory() {
   const s = current;
   view.innerHTML = `
-    <button class="back" id="back">&larr; All stories</button>
     <div class="bar"><div><h2>${esc(s.title)}</h2><div class="sub">story.html?s=${esc(s.slug)}</div></div>
       <div><button class="btn ghost" id="pubBtn">${s.published ? 'Unpublish (hide)' : 'Show on site'}</button> <button class="btn danger" id="delStory">Delete story</button></div></div>
     <div class="panel">
@@ -196,21 +201,33 @@ function drawStory() {
       <label>Description</label><textarea id="fDesc">${esc(s.description)}</textarea>
     </div>
     <div class="panel">
+      <h3 style="margin-bottom:4px">Cover image</h3><div class="sub" style="margin-bottom:12px">Wide banner shown on the Stories page and top of the story. If empty, the starred photo is used.</div>
+      <div class="bn">${s.banner ? `<img src="${src(s.banner)}" alt="">` : ''}<div><input type="file" id="bnFile" accept="image/*"> ${s.banner ? '<button class="btn ghost sm" id="bnRm" style="margin-top:8px">Remove cover image</button>' : ''}</div></div>
+    </div>
+    <div class="panel">
       <h3 style="margin-bottom:12px">Photos (${s.images.length})</h3>
       <div class="drop" id="drop">Drag &amp; drop photos here, or click to choose<input type="file" id="file" accept="image/*" multiple hidden></div>
       <div class="progress" id="prog" hidden><i></i></div>
       <div class="grid" id="grid"></div>
       <div class="hint">Photos are resized automatically in your browser. Drag to reorder &middot; &#9733; sets the cover &middot; then press "Publish changes".</div>
     </div>`;
-  $('#back').onclick = () => { current = null; render(); };
-  const bind = (id, key) => ($(id).oninput = (e) => { s[key] = e.target.value; if (key === 'title') s.slug = uniqueSlug(e.target.value || 'story', s.id); changed(); });
+  const bind = (id, key) => ($(id).oninput = (e) => { s[key] = e.target.value; if (key === 'title') { s.slug = uniqueSlug(e.target.value || 'story', s.id); $('#crumb').textContent = s.title; } changed(); });
   bind('#fTitle', 'title'); bind('#fLoc', 'location'); bind('#fDate', 'date'); bind('#fDesc', 'description');
   $('#pubBtn').onclick = () => { s.published = !s.published; changed(); drawStory(); };
   $('#delStory').onclick = () => {
     if (!confirm(`Delete "${s.title}" and all its photos? (Takes effect when you publish.)`)) return;
-    data.stories = data.stories.filter((x) => x !== s); s.images.forEach((i) => { pending.delete(i.full); pending.delete(i.thumb); });
+    data.stories = data.stories.filter((x) => x !== s); s.images.forEach((i) => { pending.delete(i.full); pending.delete(i.thumb); }); if (s.banner) pending.delete(s.banner);
     current = null; changed(); render();
   };
+  $('#bnFile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+      const r = await resized(bmp, 1800, 0.86), p = `images/${s.id}/banner-${Date.now().toString(36)}${uid()}.jpg`;
+      if (s.banner) pending.delete(s.banner); pending.set(p, r); s.banner = p; changed(); drawStory();
+    } catch (_) { toast('Could not read that image', true); }
+  };
+  const bnRm = $('#bnRm'); if (bnRm) bnRm.onclick = () => { pending.delete(s.banner); s.banner = ''; changed(); drawStory(); };
   drawGrid(); setupUpload();
 }
 function drawGrid() {
@@ -250,13 +267,15 @@ async function upload(files) {
 // ---------- settings ----------
 const FIELDS = [
   ['siteName', 'Site / photographer name'], ['tagline', 'Tagline (under logo)'], ['heroTitle', 'Home headline'], ['heroText', 'Home intro paragraph', 'ta'],
-  ['heroQuote', 'Highlighted quote'], ['storiesHeading', 'Stories section heading'], ['aboutTitle', 'About title'], ['aboutText', 'About text', 'ta'],
+  ['heroQuote', 'Highlighted quote'], ['storiesHeading', 'Stories section heading'], ['storiesSubtitle', 'Stories section sub-heading'], ['aboutTitle', 'About title'], ['aboutText', 'About text', 'ta'],
   ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
 ];
 function renderSettings() {
   const s = data.settings;
   view.innerHTML = `<h2>Site settings</h2><div class="sub">Text shown on your public website.</div>
     <div class="panel">${FIELDS.map(([k, l, t]) => `<label>${l}</label>${t ? `<textarea data-k="${k}">${esc(s[k])}</textarea>` : `<input data-k="${k}" value="${esc(s[k])}">`}`).join('')}</div>
+    <div class="panel"><h3>Logo (shown in the header)</h3>${s.logo ? `<img src="${src(s.logo)}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin:12px 0;display:block">` : '<p class="hint">No logo set.</p>'}
+    <input type="file" id="logoFile" accept="image/*" style="margin-top:10px"> ${s.logo ? '<button class="btn ghost sm" id="rmLogo">Remove</button>' : ''}</div>
     <div class="panel"><h3>About photo</h3>${s.aboutImage ? `<img src="${src(s.aboutImage)}" style="max-width:220px;border-radius:8px;margin:12px 0;display:block">` : '<p class="hint">No photo set.</p>'}
     <input type="file" id="aboutFile" accept="image/*" style="margin-top:10px"> ${s.aboutImage ? '<button class="btn ghost sm" id="rmAbout">Remove</button>' : ''}</div>`;
   view.oninput = (e) => { const k = e.target.dataset.k; if (k) { s[k] = e.target.value; changed(); } };
@@ -266,6 +285,13 @@ function renderSettings() {
     const r = await resized(bmp, 1600, 0.85), p = `images/_site/about-${Date.now().toString(36)}.jpg`;
     pending.set(p, r); s.aboutImage = p; changed(); renderSettings();
   };
+  $('#logoFile').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    const bmp = await createImageBitmap(e.target.files[0], { imageOrientation: 'from-image' });
+    const r = await resized(bmp, 600, 0.9), p = `images/_site/logo-${Date.now().toString(36)}.jpg`;
+    pending.set(p, r); s.logo = p; changed(); renderSettings();
+  };
+  const rl = $('#rmLogo'); if (rl) rl.onclick = () => { pending.delete(s.logo); s.logo = ''; changed(); renderSettings(); };
   const rm = $('#rmAbout'); if (rm) rm.onclick = () => { pending.delete(s.aboutImage); s.aboutImage = ''; changed(); renderSettings(); };
 }
 
