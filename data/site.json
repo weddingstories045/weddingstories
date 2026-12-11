@@ -17,6 +17,48 @@
   },
   "stories": [
     {
+      "id": "ixnr1ocp",
+      "slug": "love",
+      "title": "LOVE",
+      "location": "DELHI",
+      "date": "NOV 2026",
+      "description": "",
+      "published": true,
+      "cover": null,
+      "images": [
+        {
+          "id": "6iyskazg",
+          "full": "images/ixnr1ocp/mxiqew8m4i8gf4bu.jpg",
+          "thumb": "images/ixnr1ocp/t-mxiqew8m4i8gf4bu.jpg",
+          "caption": ""
+        },
+        {
+          "id": "1kbspdro",
+          "full": "images/ixnr1ocp/mxiqewnezp9ywz73.jpg",
+          "thumb": "images/ixnr1ocp/t-mxiqewnezp9ywz73.jpg",
+          "caption": ""
+        },
+        {
+          "id": "la5sshy6",
+          "full": "images/ixnr1ocp/mxiqewy1r0dhl9b7.jpg",
+          "thumb": "images/ixnr1ocp/t-mxiqewy1r0dhl9b7.jpg",
+          "caption": ""
+        },
+        {
+          "id": "g7iuro2o",
+          "full": "images/ixnr1ocp/mxiqex9aytzox56g.jpg",
+          "thumb": "images/ixnr1ocp/t-mxiqex9aytzox56g.jpg",
+          "caption": ""
+        },
+        {
+          "id": "ny7kes7t",
+          "full": "images/ixnr1ocp/mxiqexorok7xx8tj.jpg",
+          "thumb": "images/ixnr1ocp/t-mxiqexorok7xx8tj.jpg",
+          "caption": ""
+        }
+      ]
+    },
+    {
       "id": "1a8apshf",
       "slug": "test-01",
       "title": "TEST 01",
