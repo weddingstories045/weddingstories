@@ -16,7 +16,16 @@
     "instagram": "https://www.instagram.com/wedding_stories_jaipur/",
     "footerText": "Wedding Stories Jaipur",
     "whatsapp": "917742009060",
-    "formEndpoint": ""
+    "formEndpoint": "",
+    "goatcounter": "weddingstoriesjaipur",
+    "packagesIntro": "Every wedding is different. These packages are a starting point. Tell me what you need and I will shape one around your story.",
+    "reviewsHeading": "Love Notes",
+    "reviewsSubtitle": "Kind words from the couples we have photographed",
+    "enquiryEvents": "Wedding\nPre-wedding\nEngagement\nReception\nOther",
+    "enquiryBudgets": "Under ₹50,000\n₹50,000 - ₹1,00,000\n₹1,00,000 - ₹2,00,000\n₹2,00,000 - ₹3,50,000\nAbove ₹3,50,000\nNot sure yet",
+    "enquiryHeard": "Instagram\nGoogle search\nFriend or family\nOther",
+    "termsText": "Welcome to {siteName}. By booking our services or using this website, you agree to the terms below.\n\n# Booking\nYour date is confirmed only after the booking amount is received and the details are agreed in writing (message or email). We cannot hold a date without a booking amount.\n\n# Payments\nThe payment schedule and amounts are shared at the time of booking. The booking amount is non-refundable unless we are unable to cover your event.\n\n# Rescheduling and Cancellation\nIf you need to change your date, please tell us as early as possible. We will try to adjust based on availability, but a new date cannot be guaranteed.\n\n# Delivery\nEdited photos are delivered through an online gallery or drive link within the timeline shared at booking. The timeline may vary with the number of events and photos.\n\n# Copyright and Usage\nAll photographs remain the copyright of {siteName}. You may use your photos for personal purposes such as printing and sharing with family and friends (please credit us on social media). We may use selected photos on our website, Instagram and portfolio unless you tell us in writing that you prefer otherwise.\n\n# Liability\nWe take every care to capture your wedding beautifully. In rare cases of events beyond our control, such as illness, equipment failure or loss of data, our liability is limited to the amount paid for the photography service.\n\n# Contact\nQuestions about these terms? Write to us at {email}.",
+    "privacyText": "{siteName} respects your privacy. This page explains what information we collect and how we use it.\n\n# What we collect\nOnly what you type in the Enquire form: your names, email, phone number, wedding date, wedding location and message.\n\n# How we use it\nWe use your details only to reply to your enquiry and to plan your wedding photography. We do not sell your details or share them with anyone for marketing.\n\n# How your enquiry reaches us\nDepending on how this website is set up, your enquiry is sent to our email inbox, opened in WhatsApp, or opened in your email app. These services have their own privacy policies.\n\n# Cookies and storage\nThis website has no ads and no tracking. Your browser may save a small note on your own device to remember which stories you liked. It never leaves your device.\n\n# Third-party services\nThis website is hosted on GitHub Pages, uses Google Fonts for text styling, and links to our Instagram page.\n\n# Your choices\nYou can ask us to correct or delete the details you shared with us at any time by writing to {email}."
   },
   "stories": [
     {
@@ -91,5 +100,64 @@
         }
       ]
     }
-  ]
+  ],
+  "packages": [
+    {
+      "id": "p1",
+      "name": "Essential",
+      "tagline": "Wedding day coverage",
+      "price": "",
+      "popular": false,
+      "features": "One lead photographer\nCoverage of the main wedding ceremony\nCandid and traditional photography\nEdited high-resolution photos\nPrivate online gallery"
+    },
+    {
+      "id": "p2",
+      "name": "Signature",
+      "tagline": "The complete wedding story",
+      "price": "",
+      "popular": true,
+      "features": "Lead photographer and assistant\nTwo functions covered (for example Sangeet and Wedding)\nCandid and traditional photography\nEdited high-resolution photos\nPrivate online gallery"
+    },
+    {
+      "id": "p3",
+      "name": "Premium",
+      "tagline": "Everything, start to finish",
+      "price": "",
+      "popular": false,
+      "features": "Multi-day coverage of all functions\nPre-wedding or couple shoot\nLead photographer and team\nEdited high-resolution photos\nPrivate online gallery\nPrinted album (design and size discussed with you)"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "f1",
+      "q": "How do I book my date?",
+      "a": "Send an enquiry with your date and location. Once we agree on the package, your date is confirmed with a booking amount."
+    },
+    {
+      "id": "f2",
+      "q": "Do you travel for weddings outside Jaipur?",
+      "a": "Yes. Travel and stay are planned together with you and shared in the quote."
+    },
+    {
+      "id": "f3",
+      "q": "When will we get our photos?",
+      "a": "A few sneak peeks come soon after the wedding. The full edited gallery is delivered within the timeline shared at booking."
+    },
+    {
+      "id": "f4",
+      "q": "Do you only take candid photos?",
+      "a": "Mostly candid, documentary-style moments, along with the important family and traditional portraits."
+    },
+    {
+      "id": "f5",
+      "q": "Can we customise a package?",
+      "a": "Absolutely. Tell me what you need and I will tailor it to your wedding and your budget."
+    },
+    {
+      "id": "f6",
+      "q": "Do we get all the photos?",
+      "a": "You receive a carefully selected and edited set of photos from every function covered."
+    }
+  ],
+  "reviews": []
 }
