@@ -3,29 +3,36 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="logo.png">
+<meta name="theme-color" content="#f4f1ec">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=7">
+<link rel="stylesheet" href="site.css?v=11">
 <title>Enquire</title>
+<meta name="description" content="Enquire about wedding photography in Jaipur and beyond. Tell us about your wedding.">
 </head>
 <body data-page="enquire">
 <header class="top" id="hdr"></header>
 <section class="block first"><div class="wrap enq">
   <h2>Enquire</h2>
   <p class="sub">Tell me about your wedding. I reply within a day or two.</p>
-  <form class="enq-form" id="enqForm">
-    <input name="name" placeholder="Your names *" required>
-    <input name="email" type="email" placeholder="Email *" required>
-    <input name="phone" placeholder="Phone">
-    <input name="date" placeholder="Wedding date">
-    <input name="location" class="full" placeholder="Wedding location">
+  <form class="enq-form" id="enqForm" novalidate>
+    <input name="name" placeholder="Your names *" required autocomplete="name">
+    <input name="phone" type="tel" placeholder="Phone / WhatsApp number" autocomplete="tel">
+    <input name="email" type="email" placeholder="Email *" required autocomplete="email">
+    <select name="event" id="selEvent" aria-label="Type of event"></select>
+    <input name="date" placeholder="Wedding date (or &quot;not fixed yet&quot;)">
+    <input name="location" placeholder="City / venue">
+    <select name="budget" id="selBudget" aria-label="Budget range"></select>
+    <select name="heard" id="selHeard" aria-label="How did you find me"></select>
     <textarea name="message" class="full" placeholder="Tell me about your story *" required></textarea>
     <input name="website" class="hp" tabindex="-1" autocomplete="off">
-    <div class="full" style="text-align:center"><button class="btn" type="submit">Send enquiry</button><div class="msg" id="enqMsg"></div></div>
+    <div class="full" style="text-align:center"><button class="btn" type="submit">Send enquiry</button><div class="msg" id="enqMsg" role="status"></div></div>
   </form>
   <div class="contact-line" id="contactLine"></div>
 </div></section>
 <footer id="ftr"></footer>
-<script src="common.js?v=7"></script>
-<script src="site.js?v=7"></script>
+<script src="common.js?v=11"></script>
+<script src="site.js?v=11"></script>
 </body>
 </html>

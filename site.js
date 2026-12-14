@@ -11,6 +11,7 @@
 
   /* ---------------- HOME ---------------- */
   if (page === 'home') {
+    const stories = featuredList(data); // Featured stories first-class on Home
     document.title = `${s.siteName} | ${s.tagline}`;
     $('#heroTitle').textContent = `"${s.heroTitle.replace(/[".]+$/, '')}"`;
     $('#heroText').textContent = s.heroText; $('#heroQuote').textContent = s.heroQuote;
@@ -19,12 +20,12 @@
 
     // 1) big auto-sliding hero: story covers first, then more photos
     const slides = [];
-    stories.forEach((st) => { const c = coverOf(st); slides.push({ src: st.banner || c.full, href: link(st), alt: st.title }); });
-    stories.forEach((st) => st.images.slice(1, 3).forEach((im) => slides.push({ src: im.full, href: link(st), alt: st.title })));
+    stories.forEach((st) => { const c = coverOf(st); slides.push({ src: st.banner || c.thumb, href: link(st), alt: st.title }); });
+    stories.forEach((st) => st.images.slice(1, 3).forEach((im) => slides.push({ src: im.thumb, href: link(st), alt: st.title })));
     const hero = $('#hero'), list = slides.slice(0, 8);
     if (!list.length) { hero.classList.add('empty'); hero.textContent = 'Add your first story in admin.html'; }
     else {
-      hero.innerHTML = list.map((x, i) => `<a class="slide ${i ? '' : 'on'}" href="${x.href}"><img src="${x.src}" alt="${esc(x.alt)}" ${i ? 'loading="lazy"' : ''}></a>`).join('') + (list.length > 1 ? arrows : '');
+      hero.innerHTML = list.map((x, i) => `<a class="slide ${i ? '' : 'on'}" href="${x.href}"><img src="${x.src}" alt="${esc(x.alt)}" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}></a>`).join('') + (list.length > 1 ? arrows : '');
       if (list.length > 1) {
         const els = [...hero.querySelectorAll('.slide')]; let i = 0, timer;
         const go = (n) => { els[i].classList.remove('on'); i = (n + els.length) % els.length; els[i].classList.add('on'); };
@@ -37,7 +38,7 @@
     }
 
     // 2) photo mosaic with arrows (pages of tiles)
-    const tiles = []; stories.forEach((st) => st.images.forEach((im) => tiles.push({ src: im.thumb, href: link(st), alt: st.title })));
+    const tiles = []; stories.forEach((st) => st.images.forEach((im) => tiles.push({ src: sm(im), href: link(st), alt: st.title })));
     const mo = $('#mosaic');
     if (tiles.length >= 8) {
       mo.hidden = false; let pg = 0;
@@ -55,7 +56,7 @@
     const car = $('#car');
     if (!stories.length) { car.innerHTML = '<p class="none">Stories coming soon.</p>'; $('#allLink').remove(); }
     else {
-      car.innerHTML = `<div class="track">${stories.map((st) => `<a class="item" href="${link(st)}"><div class="ph"><img src="${coverOf(st).thumb}" alt="${esc(st.title)}" loading="lazy"></div><div class="cap">${esc(st.title)}${st.location ? ` <i>// ${esc(st.location)} //</i>` : ''}</div></a>`).join('')}</div>${stories.length > 2 ? arrows : ''}`;
+      car.innerHTML = `<div class="track">${stories.map((st) => `<a class="item" href="${link(st)}"><div class="ph"><img src="${sm(coverOf(st))}" alt="${esc(st.title)}" loading="lazy"></div><div class="cap">${esc(st.title)}${st.location ? ` <i>// ${esc(st.location)} //</i>` : ''}</div></a>`).join('')}</div>${stories.length > 2 ? arrows : ''}`;
       const tr = $('.track', car);
       const step = () => (tr.querySelector('.item').getBoundingClientRect().width + 16) * (innerWidth < 700 ? 2 : 3);
       const next = (dir) => { const max = tr.scrollWidth - tr.clientWidth; if (dir > 0 && tr.scrollLeft >= max - 4) tr.scrollTo({ left: 0 }); else if (dir < 0 && tr.scrollLeft <= 4) tr.scrollTo({ left: max }); else tr.scrollBy({ left: dir * step() }); };
@@ -67,13 +68,49 @@
     }
   }
 
+  /* ---------------- HOME: LOVE NOTES (reviews) ---------------- */
+  if (page === 'home') {
+    const rv = (data.reviews || []).filter((r) => String(r.text || '').trim());
+    if (rv.length) {
+      $('#loveHeading').textContent = s.reviewsHeading || 'Love Notes'; $('#loveHeading').hidden = false; $('#notes').hidden = false;
+      if (s.reviewsSubtitle) { $('#loveSub').textContent = s.reviewsSubtitle; $('#loveSub').hidden = false; }
+      const box = $('#notes');
+      box.innerHTML = `<div class="nstack">${rv.map((r, i) => `<blockquote class="note ${i ? '' : 'on'}"><p>${esc(r.text)}</p><footer>${r.photo ? `<img src="${esc(r.photo)}" alt="" loading="lazy">` : ''}<span><b>${esc(r.names)}</b>${r.place ? `<i>${esc(r.place)}</i>` : ''}</span></footer></blockquote>`).join('')}</div>${rv.length > 1 ? `<div class="dots">${rv.map((_, i) => `<button aria-label="Love note ${i + 1}" class="${i ? '' : 'on'}"></button>`).join('')}</div>` : ''}`;
+      if (rv.length > 1) {
+        const ns = [...box.querySelectorAll('.note')], ds = [...box.querySelectorAll('.dots button')]; let k = 0, t;
+        const go = (n) => { ns[k].classList.remove('on'); ds[k].classList.remove('on'); k = (n + ns.length) % ns.length; ns[k].classList.add('on'); ds[k].classList.add('on'); };
+        const auto = () => { clearInterval(t); t = setInterval(() => go(k + 1), 7000); };
+        ds.forEach((d, i) => (d.onclick = () => { go(i); auto(); }));
+        let sx = 0; box.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+        box.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) { go(k + (dx < 0 ? 1 : -1)); auto(); } });
+        auto();
+      }
+    }
+  }
+
+  /* ---------------- PACKAGES + FAQ ---------------- */
+  if (page === 'packages') {
+    document.title = `Packages | ${s.siteName}`;
+    $('#pk-head').innerHTML = `<h2>Packages</h2>${s.packagesIntro ? `<p>${esc(s.packagesIntro)}</p>` : ''}`;
+    const pks = (data.packages || []).filter((p) => String(p.name || '').trim());
+    $('#pk').innerHTML = pks.length ? pks.map((p) => `
+      <article class="pk ${p.popular ? 'pop' : ''}">${p.popular ? '<span class="ribbon">Most popular</span>' : ''}
+        <h3>${esc(p.name)}</h3>${p.tagline ? `<div class="tg">${esc(p.tagline)}</div>` : ''}
+        <div class="price">${String(p.price || '').trim() ? esc(p.price) : 'Contact for details'}</div>
+        <ul>${lines(p.features).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <a class="btn" href="enquire.html?p=${encodeURIComponent(p.name)}">Enquire</a>
+      </article>`).join('') : '<p class="none" style="grid-column:1/-1;padding:30px 0">Packages are being updated. Please enquire for details.</p>';
+    const fq = (data.faqs || []).filter((f) => String(f.q || '').trim());
+    $('#faq').innerHTML = (fq.length ? `<h2>Questions &amp; answers</h2>${fq.map((f) => `<details><summary>${esc(f.q)}</summary><div>${esc(f.a)}</div></details>`).join('')}` : '') + `<p class="pk-cta">Still have a question? <a class="more" href="enquire.html">Ask me</a></p>`;
+  }
+
   /* ---------------- STORIES ---------------- */
   if (page === 'stories') {
     document.title = `Stories | ${s.siteName}`;
     const box = $('#entries');
     box.innerHTML = stories.length ? stories.map((st, n) => `
       <article class="entry">
-        <a class="banner" href="${link(st)}"><img src="${st.banner || coverOf(st).full}" alt="${esc(st.title)}" ${n ? 'loading="lazy"' : ''}><span class="t">${esc(st.title)}</span></a>
+        <a class="banner" href="${link(st)}"><img src="${st.banner || coverOf(st).thumb}" alt="${esc(st.title)}" ${n ? 'loading="lazy"' : ''}><span class="t">${esc(st.title)}</span></a>
         <h2><a href="${link(st)}">${esc(st.title)}</a></h2>
         <div class="meta">${[st.date, st.location].filter(Boolean).map(esc).join(' &middot; ')}</div>
         ${st.description ? `<p class="exc">${esc(excerpt(st.description))}</p>` : ''}
@@ -91,31 +128,68 @@
     else { about.classList.add('noimg'); about.innerHTML = `<div><h2>${esc(s.aboutTitle)}</h2><p>${esc(s.aboutText)}</p>${cta}</div>`; }
   }
 
+  /* ---------------- TERMS / PRIVACY ---------------- */
+  if (page === 'legal') {
+    const kind = new URLSearchParams(location.search).get('p') === 'privacy' ? 'privacy' : 'terms';
+    const title = kind === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions';
+    const raw = (kind === 'privacy' ? s.privacyText : s.termsText) || DEFAULT_SETTINGS[kind === 'privacy' ? 'privacyText' : 'termsText'];
+    let text = String(raw).replace(/\{siteName\}/g, s.siteName).replace(/\{email\}/g, s.email || 'the email on the Contact page');
+    if (kind === 'privacy' && s.goatcounter) text += '\n\n# Visitor statistics\nWe count visits to this website using GoatCounter, a privacy-friendly service. It does not use cookies and does not collect personal information; it only records anonymous page views.';
+    document.title = `${title} | ${s.siteName}`;
+    const out = []; let buf = [];
+    const flush = () => { if (buf.length) { out.push(`<p>${buf.map(esc).join('<br>')}</p>`); buf = []; } };
+    text.split('\n').forEach((l) => { l = l.trim(); if (!l) flush(); else if (l.startsWith('# ')) { flush(); out.push(`<h3>${esc(l.slice(2))}</h3>`); } else buf.push(l); });
+    flush();
+    $('#legal-in').innerHTML = `<h2>${esc(title)}</h2>` + out.join('');
+  }
+
   /* ---------------- ENQUIRE ---------------- */
   if (page === 'enquire') {
     document.title = `Enquire | ${s.siteName}`;
-    $('#contactLine').innerHTML = [s.email && `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`, s.phone && `<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
-    $('#enqForm').addEventListener('submit', async (e) => {
+    const wa0 = String(s.whatsapp || '').replace(/\D/g, '');
+    $('#contactLine').innerHTML = [s.email && `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`, s.phone && `<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`, wa0 && `<a href="https://wa.me/${wa0}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
+    const opts = (id, text, first, must) => {
+      const el = $(id), list = String(text || '').split('\n').map((x) => x.trim()).filter(Boolean);
+      if (!list.length) { el.hidden = true; el.disabled = true; return; }
+      el.required = !!must;
+      el.innerHTML = `<option value="" ${must ? 'disabled' : ''} selected>${esc(first)}</option>` + list.map((x) => `<option>${esc(x)}</option>`).join('');
+    };
+    opts('#selEvent', s.enquiryEvents, 'Type of event *', true); opts('#selBudget', s.enquiryBudgets, 'Budget range (optional)'); opts('#selHeard', s.enquiryHeard, 'How did you find me? (optional)');
+    const form = $('#enqForm'), msg = $('#enqMsg'), btn = $('button[type=submit]', form);
+    form.querySelectorAll('select').forEach((sel) => { const t = () => sel.classList.toggle('ph', !sel.value); sel.addEventListener('change', t); form.addEventListener('reset', () => setTimeout(t)); t(); });
+    const pre = new URLSearchParams(location.search).get('p'); if (pre) form.elements.message.value = `Hi! I am interested in the "${pre}" package.\n\n`;
+    form.addEventListener('input', (e) => e.target.classList.remove('bad'));
+    form.addEventListener('change', (e) => e.target.classList.remove('bad'));
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = Object.fromEntries(new FormData(e.target)); if (f.website) return;
-      const msg = $('#enqMsg'); msg.className = 'msg';
-      const text = `Name: ${f.name}\nEmail: ${f.email}\nPhone: ${f.phone || '-'}\nWedding date: ${f.date || '-'}\nLocation: ${f.location || '-'}\n\n${f.message}`;
+      const f = Object.fromEntries(new FormData(form)); if (f.website) return;
+      msg.className = 'msg'; msg.textContent = '';
+      form.querySelectorAll('.bad').forEach((x) => x.classList.remove('bad'));
+      const bad = [];
+      if (!(f.name || '').trim()) bad.push('name');
+      if (!/^\S+@\S+\.\S+$/.test((f.email || '').trim())) bad.push('email');
+      if (f.phone && f.phone.replace(/\D/g, '').length < 7) bad.push('phone');
+      if (!$('#selEvent').disabled && !f.event) bad.push('event');
+      if (!(f.message || '').trim()) bad.push('message');
+      if (bad.length) { bad.forEach((n) => form.elements[n].classList.add('bad')); form.elements[bad[0]].focus(); msg.className = 'msg err'; msg.textContent = 'Please check the highlighted fields.'; return; }
+      const text = `Name: ${f.name}\nEmail: ${f.email}\nPhone: ${f.phone || '-'}\nEvent: ${f.event || '-'}\nDate: ${f.date || '-'}\nLocation: ${f.location || '-'}\nBudget: ${f.budget || '-'}\nFound via: ${f.heard || '-'}\n\n${f.message}`;
       const wa = String(s.whatsapp || '').replace(/\D/g, '');
+      const label = btn.textContent; btn.disabled = true; btn.textContent = 'Sending...';
+      const done = () => { btn.disabled = false; btn.textContent = label; };
       let sent = false;
       if (s.formEndpoint) {   // goes straight to your email inbox (Formspree etc.)
-        msg.textContent = 'Sending...';
         try {
-          const r = await fetch(s.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(f) });
+          const r = await fetch(s.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...f, _subject: `${f.event || 'Wedding'} enquiry from ${f.name}` }) });
           if (!r.ok) throw new Error(); sent = true;
-        } catch (_) { if (!wa) { msg.className = 'msg err'; msg.textContent = 'Could not send. Please email me directly.'; return; } }
+        } catch (_) { if (!wa) { done(); msg.className = 'msg err'; msg.textContent = 'Could not send. Please email me directly.'; return; } }
       }
       if (wa) {               // opens WhatsApp with the message ready to send
-        msg.className = 'msg ok'; msg.textContent = sent ? 'Sent! Opening WhatsApp so you can message me too...' : 'Opening WhatsApp...';
-        e.target.reset(); setTimeout(() => (location.href = `https://wa.me/${wa}?text=${encodeURIComponent('Hi! ' + text)}`), 700);
+        msg.className = 'msg ok'; msg.textContent = sent ? 'Sent! Opening WhatsApp so you can message me too...' : 'Opening WhatsApp, just press send there...';
+        form.reset(); setTimeout(() => { done(); location.href = `https://wa.me/${wa}?text=${encodeURIComponent('Hi! ' + text)}`; }, 700);
       } else if (sent) {
-        msg.className = 'msg ok'; msg.textContent = 'Thank you! Your enquiry has been sent.'; e.target.reset();
+        done(); msg.className = 'msg ok'; msg.textContent = 'Thank you! Your enquiry has been sent. I will reply within a day or two.'; form.reset();
       } else {     // fallback: visitor's email app
-        location.href = `mailto:${s.email}?subject=${encodeURIComponent('Wedding enquiry from ' + f.name)}&body=${encodeURIComponent(text)}`;
+        done(); location.href = `mailto:${s.email}?subject=${encodeURIComponent((f.event || 'Wedding') + ' enquiry from ' + f.name)}&body=${encodeURIComponent(text)}`;
         msg.className = 'msg ok'; msg.textContent = 'Your email app should open with the message ready to send.';
       }
     });

@@ -83,3 +83,29 @@ h2{font-size:22px;margin-bottom:4px}
   .grid{grid-template-columns:repeat(2,1fr)}
   .cards{grid-template-columns:repeat(2,1fr);gap:12px}
 }
+
+/* move (earlier / later) buttons: work on phone where drag does not */
+.img .tools button{font-size:16px;padding:8px 0;min-height:38px}
+.mvrow{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:3}
+.mvrow button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;cursor:pointer}
+.mvrow button:hover{background:var(--bg)}
+
+/* featured tick, visitors tab */
+.chk{display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);margin:18px 0 4px;cursor:pointer}
+.chk input{width:20px;height:20px;flex:none;accent-color:#1a1a1a}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+a.btn.off{opacity:.35;pointer-events:none}
+.steps{margin:0 0 6px 20px;color:#444;font-size:14px;line-height:1.7}
+.steps li{margin-bottom:6px}
+
+/* tabs scroll on small phones; list editors (packages, FAQ, love notes) */
+.tabs{overflow-x:auto;scrollbar-width:none;max-width:100%;flex-wrap:nowrap}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap;flex:none}
+.item .ihead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.item .ihead b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .mvs{display:flex;gap:6px;flex:none}
+.item textarea{min-height:90px}
+.rvp{width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin:8px 0}
+.rvrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rvrow input{flex:1;min-width:0}

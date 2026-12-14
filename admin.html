@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin</title>
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="admin.css?v=11">
 </head>
 <body>
 <div id="setup" class="setup" hidden>
@@ -33,7 +33,10 @@
     <div class="r2">
       <nav class="tabs" id="tabs">
         <button data-tab="stories" class="on">Stories</button>
-        <button data-tab="settings">Site settings</button>
+        <button data-tab="packages">Packages</button>
+        <button data-tab="reviews">Love Notes</button>
+        <button data-tab="visitors">Visitors</button>
+        <button data-tab="settings">Settings</button>
       </nav>
       <div class="side"><span id="state"></span><a href="./" target="_blank">View site &nearr;</a><button id="logout" class="lnk">Disconnect</button></div>
     </div>
@@ -42,7 +45,7 @@
 </div>
 <div id="busy" class="overlay" hidden><div><b id="busyTitle">Working...</b><div class="progress"><i id="busyBar"></i></div><div class="hint" id="busyMsg"></div></div></div>
 <div id="toast" class="toast"></div>
-<script src="common.js"></script>
-<script src="admin.js"></script>
+<script src="common.js?v=11"></script>
+<script src="admin.js?v=11"></script>
 </body>
 </html>

@@ -39,6 +39,7 @@ async function connect(c) {
   try { raw = await (await gh(`${repoPath()}/contents/data/site.json?ref=${cfg.branch}&t=${Date.now()}`, { raw: true, headers: { Accept: 'application/vnd.github.raw+json' } })).text(); } catch (e) { raw = null; }
   data = raw ? JSON.parse(raw) : { settings: {}, stories: [] };
   data.stories = data.stories || []; data.settings = mergeSettings(data.settings);
+  data.packages = data.packages || JSON.parse(JSON.stringify(DEFAULT_PACKAGES)); data.faqs = data.faqs || JSON.parse(JSON.stringify(DEFAULT_FAQS)); data.reviews = data.reviews || [];
   orig = JSON.stringify(data); pending.clear();
   store.set({ owner: cfg.owner, repo: cfg.repo, token: cfg.token });
 }
@@ -50,15 +51,15 @@ async function resized(bmp, max, q) {
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
   const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', q));
-  return { b64: await blobToB64(blob), url: URL.createObjectURL(blob) };
+  return { b64: await blobToB64(blob), url: URL.createObjectURL(blob), w: c.width, h: c.height };
 }
 async function processImage(file, folder) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const name = Date.now().toString(36) + uid();
-  const full = await resized(bmp, 2200, 0.86), thumb = await resized(bmp, 900, 0.82);
-  const fp = `images/${folder}/${name}.jpg`, tp = `images/${folder}/t-${name}.jpg`;
-  pending.set(fp, full); pending.set(tp, thumb);
-  return { id: uid(), full: fp, thumb: tp, caption: '' };
+  const full = await resized(bmp, 2200, 0.86), thumb = await resized(bmp, 1200, 0.82), small = await resized(bmp, 600, 0.78);
+  const fp = `images/${folder}/${name}.jpg`, tp = `images/${folder}/t-${name}.jpg`, sp = `images/${folder}/s-${name}.jpg`;
+  pending.set(fp, full); pending.set(tp, thumb); pending.set(sp, small);
+  return { id: uid(), full: fp, thumb: tp, small: sp, w: thumb.w, h: thumb.h, caption: '' };
 }
 const src = (p) => (pending.get(p) ? pending.get(p).url : kept.get(p) || p);
 
@@ -71,9 +72,10 @@ function paintState() {
 addEventListener('beforeunload', (e) => { if (cfg && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 const pathsOf = (d) => {
   const set = new Set();
-  d.stories.forEach((s) => { s.images.forEach((i) => { set.add(i.full); set.add(i.thumb); }); if (s.banner) set.add(s.banner); });
+  d.stories.forEach((s) => { s.images.forEach((i) => { set.add(i.full); set.add(i.thumb); if (i.small) set.add(i.small); }); if (s.banner) set.add(s.banner); });
   if (d.settings.aboutImage) set.add(d.settings.aboutImage);
   if (d.settings.logo) set.add(d.settings.logo);
+  (d.reviews || []).forEach((r) => { if (r.photo) set.add(r.photo); });
   return set;
 };
 function busy(show, title, pct, msg) {
@@ -143,7 +145,7 @@ function paintHeader() {
   document.querySelectorAll('#tabs [data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
   window.scrollTo(0, 0);
 }
-function render() { paintState(); paintHeader(); ({ stories: renderStories, settings: renderSettings })[tab](); }
+function render() { paintState(); paintHeader(); ({ stories: renderStories, packages: renderPackages, reviews: renderReviews, visitors: renderVisitors, settings: renderSettings })[tab](); }
 function changed() { paintState(); }
 
 // ---------- sortable helper ----------
@@ -173,7 +175,7 @@ function renderStories() {
       <label>Short description</label><textarea id="nDesc"></textarea>
       <div style="margin-top:14px"><button class="btn" id="createBtn">Create &amp; add photos</button> <button class="btn ghost" id="cancelNew">Cancel</button></div>
     </div>
-    ${data.stories.length ? '<div class="cards" id="cards"></div><div class="hint">Drag cards to change the order on the site. Remember to press "Publish changes".</div>' : '<div class="panel">No stories yet. Click "New story" to begin.</div>'}`;
+    ${data.stories.length ? '<div class="cards" id="cards"></div><div class="hint">Use the &#8249; &#8250; buttons on a card (or drag on a computer) to change the order on the site. Remember to press "Publish changes".</div>' : '<div class="panel">No stories yet. Click "New story" to begin.</div>'}`;
   $('#newBtn').onclick = () => { $('#newPanel').hidden = false; $('#nTitle').focus(); };
   $('#cancelNew').onclick = () => ($('#newPanel').hidden = true);
   $('#createBtn').onclick = () => {
@@ -183,9 +185,11 @@ function renderStories() {
   };
   const box = $('#cards'); if (!box) return;
   box.innerHTML = data.stories.map((s) => { const c = coverOf(s); return `<div class="card" draggable="true" data-id="${s.id}">
-      <span class="badge ${s.published ? '' : 'draft'}">${s.published ? 'Published' : 'Draft'}</span>
-      <div class="th" style="${c ? `background-image:url('${src(c.thumb)}')` : ''}">${c ? '' : 'No photos yet'}</div>
+      <span class="mvrow"><button data-mvs="${s.id}" data-dir="-1" title="Move earlier">&#8249;</button><button data-mvs="${s.id}" data-dir="1" title="Move later">&#8250;</button></span>
+      <span class="badge ${s.published ? '' : 'draft'}">${s.published ? (s.featured ? '&#9733; Featured' : 'Published') : 'Draft'}</span>
+      <div class="th" style="${c ? `background-image:url('${src(c.small || c.thumb)}')` : ''}">${c ? '' : 'No photos yet'}</div>
       <div class="info"><b>${esc(s.title)}</b><small>${esc(s.location || '')}${s.location ? ' &middot; ' : ''}${s.images.length} photo${s.images.length === 1 ? '' : 's'}</small></div></div>`; }).join('');
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-mvs]'); if (!b) return; const i = data.stories.findIndex((x) => x.id === b.dataset.mvs), j = i + +b.dataset.dir; if (j < 0 || j >= data.stories.length) return; [data.stories[i], data.stories[j]] = [data.stories[j], data.stories[i]]; changed(); renderStories(); });
   makeSortable(box, '.card', (ids) => { reorder(data.stories, ids); changed(); }, (el) => el.dataset.id, (el) => { current = data.stories.find((s) => s.id === el.dataset.id); render(); });
 }
 
@@ -199,6 +203,8 @@ function drawStory() {
       <div class="row2"><div><label>Title</label><input id="fTitle" value="${esc(s.title)}"></div><div><label>Location</label><input id="fLoc" value="${esc(s.location)}"></div></div>
       <div class="row2"><div><label>Date</label><input id="fDate" value="${esc(s.date)}"></div><div></div></div>
       <label>Description</label><textarea id="fDesc">${esc(s.description)}</textarea>
+      <label class="chk"><input type="checkbox" id="fFeat" ${s.featured ? 'checked' : ''}><span>&#9733; Featured: show this story on the Home page</span></label>
+      <div class="hint" style="margin-top:2px">If you tick one or more stories, Home shows only the featured ones. If none are ticked, Home shows all stories. The Stories page always shows all.</div>
     </div>
     <div class="panel">
       <h3 style="margin-bottom:4px">Cover image</h3><div class="sub" style="margin-bottom:12px">Wide banner shown on the Stories page and top of the story. If empty, the starred photo is used.</div>
@@ -209,21 +215,22 @@ function drawStory() {
       <div class="drop" id="drop">Drag &amp; drop photos here, or click to choose<input type="file" id="file" accept="image/*" multiple hidden></div>
       <div class="progress" id="prog" hidden><i></i></div>
       <div class="grid" id="grid"></div>
-      <div class="hint">Photos are resized automatically in your browser. Drag to reorder &middot; &#9733; sets the cover &middot; then press "Publish changes".</div>
+      <div class="hint">Photos are resized automatically in your browser. Use &#8249; &#8250; to change order (or drag on a computer) &middot; &#9733; sets the cover &middot; then press "Publish changes".</div>
     </div>`;
   const bind = (id, key) => ($(id).oninput = (e) => { s[key] = e.target.value; if (key === 'title') { s.slug = uniqueSlug(e.target.value || 'story', s.id); $('#crumb').textContent = s.title; } changed(); });
   bind('#fTitle', 'title'); bind('#fLoc', 'location'); bind('#fDate', 'date'); bind('#fDesc', 'description');
+  $('#fFeat').onchange = (e) => { s.featured = e.target.checked; changed(); };
   $('#pubBtn').onclick = () => { s.published = !s.published; changed(); drawStory(); };
   $('#delStory').onclick = () => {
     if (!confirm(`Delete "${s.title}" and all its photos? (Takes effect when you publish.)`)) return;
-    data.stories = data.stories.filter((x) => x !== s); s.images.forEach((i) => { pending.delete(i.full); pending.delete(i.thumb); }); if (s.banner) pending.delete(s.banner);
+    data.stories = data.stories.filter((x) => x !== s); s.images.forEach((i) => { pending.delete(i.full); pending.delete(i.thumb); if (i.small) pending.delete(i.small); }); if (s.banner) pending.delete(s.banner);
     current = null; changed(); render();
   };
   $('#bnFile').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
-      const r = await resized(bmp, 1800, 0.86), p = `images/${s.id}/banner-${Date.now().toString(36)}${uid()}.jpg`;
+      const r = await resized(bmp, 1600, 0.84), p = `images/${s.id}/banner-${Date.now().toString(36)}${uid()}.jpg`;
       if (s.banner) pending.delete(s.banner); pending.set(p, r); s.banner = p; changed(); drawStory();
     } catch (_) { toast('Could not read that image', true); }
   };
@@ -231,16 +238,17 @@ function drawStory() {
   drawGrid(); setupUpload();
 }
 function drawGrid() {
-  const s = current, grid = $('#grid'), cov = (coverOf(s) || {}).id;
+  const s = current, old = $('#grid'), grid = old.cloneNode(false); old.replaceWith(grid); const cov = (coverOf(s) || {}).id;
   grid.innerHTML = s.images.map((im) => `<div class="img" draggable="true" data-id="${im.id}">
       ${im.id === cov ? '<span class="star">&#9733; Cover</span>' : ''}${pending.has(im.full) ? '<span class="new">NEW</span>' : ''}
-      <img src="${src(im.thumb)}" alt="" loading="lazy" draggable="false">
+      <img src="${src(im.small || im.thumb)}" alt="" loading="lazy" draggable="false">
       <input placeholder="Caption (optional)" value="${esc(im.caption)}" data-cap="${im.id}">
-      <div class="tools"><button data-cover="${im.id}" title="Set as cover">&#9733;</button><button data-del="${im.id}" title="Delete">&#128465;</button></div></div>`).join('');
+      <div class="tools"><button data-mv="${im.id}" data-dir="-1" title="Move earlier">&#8249;</button><button data-cover="${im.id}" title="Set as cover">&#9733;</button><button data-del="${im.id}" title="Delete">&#128465;</button><button data-mv="${im.id}" data-dir="1" title="Move later">&#8250;</button></div></div>`).join('');
   grid.onclick = (e) => {
-    const c = e.target.closest('[data-cover]'), d = e.target.closest('[data-del]');
+    const c = e.target.closest('[data-cover]'), d = e.target.closest('[data-del]'), mv = e.target.closest('[data-mv]');
+    if (mv) { const i = s.images.findIndex((x) => x.id === mv.dataset.mv), j = i + +mv.dataset.dir; if (j >= 0 && j < s.images.length) { [s.images[i], s.images[j]] = [s.images[j], s.images[i]]; changed(); drawGrid(); } return; }
     if (c) { s.cover = c.dataset.cover; changed(); drawGrid(); }
-    if (d) { const i = s.images.findIndex((x) => x.id === d.dataset.del); const [im] = s.images.splice(i, 1); pending.delete(im.full); pending.delete(im.thumb); if (s.cover === im.id) s.cover = null; changed(); drawStory(); }
+    if (d) { const i = s.images.findIndex((x) => x.id === d.dataset.del); const [im] = s.images.splice(i, 1); pending.delete(im.full); pending.delete(im.thumb); if (im.small) pending.delete(im.small); if (s.cover === im.id) s.cover = null; changed(); drawStory(); }
   };
   grid.oninput = (e) => { const i = e.target.closest('[data-cap]'); if (i) { s.images.find((x) => x.id === i.dataset.cap).caption = i.value; changed(); } };
   makeSortable(grid, '.img', (ids) => { reorder(s.images, ids); changed(); }, (el) => el.dataset.id);
@@ -268,12 +276,12 @@ async function upload(files) {
 const FIELDS = [
   ['siteName', 'Site / photographer name'], ['tagline', 'Tagline (under logo)'], ['heroTitle', 'Home headline'], ['heroText', 'Home intro paragraph', 'ta'],
   ['heroQuote', 'Highlighted quote'], ['storiesHeading', 'Stories section heading'], ['storiesSubtitle', 'Stories section sub-heading'], ['aboutTitle', 'About title'], ['aboutText', 'About text', 'ta'],
-  ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['footerText', 'Footer text (after the year)'], ['whatsapp', 'WhatsApp number for enquiries, with country code, digits only (e.g. 919876543210)'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
+  ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['footerText', 'Footer text (after the year)'], ['enquiryEvents', 'Enquiry form: event types (one per line)', 'ta'], ['enquiryBudgets', 'Enquiry form: budget ranges (one per line, leave empty to hide the budget question)', 'ta'], ['enquiryHeard', 'Enquiry form: "How did you find me?" options (one per line)', 'ta'], ['packagesIntro', 'Packages page: intro text under the heading', 'ta'], ['reviewsHeading', 'Love Notes heading (Home page)'], ['reviewsSubtitle', 'Love Notes sub-heading'], ['termsText', 'Terms & Conditions page text (blank line = new paragraph; a line starting with # is a heading; {siteName} and {email} fill in automatically)', 'tall'], ['privacyText', 'Privacy page text (same rules as above)', 'tall'], ['whatsapp', 'WhatsApp number for enquiries, with country code, digits only (e.g. 919876543210)'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
 ];
 function renderSettings() {
   const s = data.settings;
   view.innerHTML = `<h2>Site settings</h2><div class="sub">Text shown on your public website.</div>
-    <div class="panel">${FIELDS.map(([k, l, t]) => `<label>${l}</label>${t ? `<textarea data-k="${k}">${esc(s[k])}</textarea>` : `<input data-k="${k}" value="${esc(s[k])}">`}`).join('')}</div>
+    <div class="panel">${FIELDS.map(([k, l, t]) => `<label>${l}</label>${t ? `<textarea data-k="${k}"${t === 'tall' ? ' style="min-height:300px"' : ''}>${esc(s[k])}</textarea>` : `<input data-k="${k}" value="${esc(s[k])}">`}`).join('')}</div>
     <div class="panel"><h3>Logo (shown in the header)</h3>${s.logo ? `<img src="${src(s.logo)}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin:12px 0;display:block">` : '<p class="hint">No logo set.</p>'}
     <input type="file" id="logoFile" accept="image/*" style="margin-top:10px"> ${s.logo ? '<button class="btn ghost sm" id="rmLogo">Remove</button>' : ''}</div>
     <div class="panel"><h3>About photo</h3>${s.aboutImage ? `<img src="${src(s.aboutImage)}" style="max-width:220px;border-radius:8px;margin:12px 0;display:block">` : '<p class="hint">No photo set.</p>'}
@@ -295,4 +303,76 @@ function renderSettings() {
   const rm = $('#rmAbout'); if (rm) rm.onclick = () => { pending.delete(s.aboutImage); s.aboutImage = ''; changed(); renderSettings(); };
 }
 
+// ---------- packages, FAQ, love notes (simple editable lists) ----------
+const LISTS = {
+  packages: { fields: [['name', 'Package name', 'i'], ['price', 'Price (optional, e.g. From \u20b91,50,000). Leave empty to show "Contact for details"', 'i'], ['tagline', 'Short line under the name (optional)', 'i'], ['features', 'What is included (one per line)', 't'], ['popular', 'Show the "Most popular" tag', 'c']], mk: () => ({ id: uid(), name: 'New package', price: '', tagline: '', features: '', popular: false }) },
+  faqs: { fields: [['q', 'Question', 'i'], ['a', 'Answer', 't']], mk: () => ({ id: uid(), q: '', a: '' }) },
+  reviews: { fields: [['names', 'Couple names (e.g. Trisha & Nihaal)', 'i'], ['place', 'Place (optional, e.g. Jaipur)', 'i'], ['text', 'Their words', 't'], ['photo', 'Photo (optional)', 'p']], mk: () => ({ id: uid(), names: '', place: '', text: '', photo: '' }) },
+};
+function drawList(key, mount) {
+  const L = LISTS[key], arr = data[key], first = L.fields[0][0];
+  const fld = (it, [k, lab, t]) => t === 'c' ? `<label class="chk"><input type="checkbox" data-f="${k}" ${it[k] ? 'checked' : ''}><span>${lab}</span></label>`
+    : t === 'p' ? `<label>${lab}</label>${it.photo ? `<img class="rvp" src="${src(it.photo)}" alt="">` : ''}<div class="rvrow"><input type="file" accept="image/*" data-photo>${it.photo ? '<button class="btn ghost sm" data-act="rmphoto">Remove photo</button>' : ''}</div>`
+    : `<label>${lab}</label>${t === 't' ? `<textarea data-f="${k}">${esc(it[k])}</textarea>` : `<input data-f="${k}" value="${esc(it[k])}">`}`;
+  mount.innerHTML = arr.length ? arr.map((it, i) => `<div class="panel item" data-i="${i}"><div class="ihead"><b>${esc(it[first] || 'Untitled')}</b><span class="mvs"><button class="btn ghost sm" data-act="up" title="Move up">&#8593;</button><button class="btn ghost sm" data-act="down" title="Move down">&#8595;</button><button class="btn danger sm" data-act="del">Delete</button></span></div>${L.fields.map((f) => fld(it, f)).join('')}</div>`).join('') : '<div class="panel hint">Nothing here yet. Press the add button above.</div>';
+  mount.oninput = (e) => { const f = e.target.dataset.f; if (!f) return; const box = e.target.closest('.item'), it = arr[+box.dataset.i]; it[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (f === first) $('b', box).textContent = it[f] || 'Untitled'; changed(); };
+  mount.onclick = (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const box = b.closest('.item'), i = +box.dataset.i, it = arr[i], a = b.dataset.act;
+    if (a === 'del') { if (!confirm('Delete this item? (Takes effect when you publish.)')) return; if (it.photo) pending.delete(it.photo); arr.splice(i, 1); }
+    else if (a === 'rmphoto') { pending.delete(it.photo); it.photo = ''; }
+    else { const j = i + (a === 'up' ? -1 : 1); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    changed(); drawList(key, mount);
+  };
+  mount.onchange = async (e) => {
+    if (e.target.dataset.photo === undefined || !e.target.files[0]) return;
+    const it = arr[+e.target.closest('.item').dataset.i];
+    try { const bmp = await createImageBitmap(e.target.files[0], { imageOrientation: 'from-image' }); const r = await resized(bmp, 600, 0.85), p = `images/_site/note-${Date.now().toString(36)}${uid()}.jpg`; if (it.photo) pending.delete(it.photo); pending.set(p, r); it.photo = p; changed(); drawList(key, mount); }
+    catch (_) { toast('Could not read that image', true); }
+  };
+}
+function renderPackages() {
+  view.innerHTML = `<div class="bar"><div><h2>Packages</h2><div class="sub">Shown on the Packages page. Leave the price empty to show "Contact for details".</div></div><button class="btn" id="addPk">+ Add package</button></div><div id="pkList"></div>
+    <div class="bar" style="margin-top:30px"><div><h2>FAQ</h2><div class="sub">Questions and answers shown below the packages.</div></div><button class="btn" id="addFq">+ Add question</button></div><div id="fqList"></div>
+    <div class="hint">These starter packages and answers are only examples. Change them to match your real work, then press "Publish changes".</div>`;
+  $('#addPk').onclick = () => { data.packages.push(LISTS.packages.mk()); changed(); drawList('packages', $('#pkList')); };
+  $('#addFq').onclick = () => { data.faqs.push(LISTS.faqs.mk()); changed(); drawList('faqs', $('#fqList')); };
+  drawList('packages', $('#pkList')); drawList('faqs', $('#fqList'));
+}
+function renderReviews() {
+  view.innerHTML = `<div class="bar"><div><h2>Love Notes</h2><div class="sub">Reviews from your couples, shown on the Home page under Real Love Stories. With no notes, that section stays hidden. Please add only real reviews.</div></div><button class="btn" id="addRv">+ Add love note</button></div><div id="rvList"></div>`;
+  $('#addRv').onclick = () => { data.reviews.push(LISTS.reviews.mk()); changed(); drawList('reviews', $('#rvList')); };
+  drawList('reviews', $('#rvList'));
+}
+
+// ---------- visitors (free GoatCounter counter) ----------
+function renderVisitors() {
+  const s = data.settings;
+  view.innerHTML = `<h2>Visitors</h2><div class="sub">See how many people visit your website. Free, no cookies, no personal data.</div>
+    <div class="panel">
+      <h3 style="margin-bottom:10px">One-time setup (3 minutes)</h3>
+      <ol class="steps">
+        <li>Open <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com/signup</a> and create a free account. Pick a short <b>site code</b>, for example <i>weddingstoriesjaipur</i>.</li>
+        <li>Paste the site code below, then press <b>Publish changes</b>.</li>
+        <li>After about a minute your site starts counting. Press the dashboard button to see visits, pages, countries, devices.</li>
+      </ol>
+      <label>GoatCounter site code</label><input id="gcCode" placeholder="weddingstoriesjaipur" value="${esc(s.goatcounter)}" autocapitalize="off" autocomplete="off">
+      <div style="margin-top:16px"><a class="btn" id="gcOpen" target="_blank" rel="noopener">Open my visitor dashboard &nearr;</a></div>
+      <div id="gcStat" class="hint" style="margin-top:14px"></div>
+      <div class="hint">Visits from this browser (your own admin phone/computer) are not counted.</div>
+    </div>`;
+  const paint = () => {
+    const c = String(s.goatcounter || '').trim().toLowerCase(), ok = /^[a-z0-9-]{2,40}$/.test(c), a = $('#gcOpen');
+    a.classList.toggle('off', !ok); if (ok) a.href = `https://${c}.goatcounter.com`; else a.removeAttribute('href');
+    const st = $('#gcStat'); st.textContent = '';
+    if (!ok) return;
+    clearTimeout(paint.t); paint.t = setTimeout(() => {
+      fetch(`https://${c}.goatcounter.com/counter/TOTAL.json`).then((r) => r.json()).then((j) => { if (j && j.count != null) st.textContent = `Total visits so far: ${j.count}`; }).catch(() => { st.textContent = 'Open the dashboard to see your numbers.'; });
+    }, 500);
+  };
+  $('#gcCode').oninput = (e) => { const v = e.target.value.trim().toLowerCase(), m = v.match(/([a-z0-9-]+)\.goatcounter\.com/); s.goatcounter = m ? m[1] : v.replace(/[^a-z0-9-]/g, ''); changed(); paint(); };
+  paint();
+}
+
+try { localStorage.setItem('skipgc', 't'); } catch (_) {} // do not count the owner's own visits
 boot();

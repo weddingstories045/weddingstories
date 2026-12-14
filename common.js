@@ -19,7 +19,71 @@ const DEFAULT_SETTINGS = {
   footerText: 'Wedding Stories Jaipur',
   whatsapp: '',
   formEndpoint: '',
+  goatcounter: '',
+  packagesIntro: 'Every wedding is different. These packages are a starting point. Tell me what you need and I will shape one around your story.',
+  reviewsHeading: 'Love Notes',
+  reviewsSubtitle: 'Kind words from the couples we have photographed',
+  enquiryEvents: 'Wedding\nPre-wedding\nEngagement\nReception\nOther',
+  enquiryBudgets: 'Under ₹50,000\n₹50,000 - ₹1,00,000\n₹1,00,000 - ₹2,00,000\n₹2,00,000 - ₹3,50,000\nAbove ₹3,50,000\nNot sure yet',
+  enquiryHeard: 'Instagram\nGoogle search\nFriend or family\nOther',
+  termsText: `Welcome to {siteName}. By booking our services or using this website, you agree to the terms below.
+
+# Booking
+Your date is confirmed only after the booking amount is received and the details are agreed in writing (message or email). We cannot hold a date without a booking amount.
+
+# Payments
+The payment schedule and amounts are shared at the time of booking. The booking amount is non-refundable unless we are unable to cover your event.
+
+# Rescheduling and Cancellation
+If you need to change your date, please tell us as early as possible. We will try to adjust based on availability, but a new date cannot be guaranteed.
+
+# Delivery
+Edited photos are delivered through an online gallery or drive link within the timeline shared at booking. The timeline may vary with the number of events and photos.
+
+# Copyright and Usage
+All photographs remain the copyright of {siteName}. You may use your photos for personal purposes such as printing and sharing with family and friends (please credit us on social media). We may use selected photos on our website, Instagram and portfolio unless you tell us in writing that you prefer otherwise.
+
+# Liability
+We take every care to capture your wedding beautifully. In rare cases of events beyond our control, such as illness, equipment failure or loss of data, our liability is limited to the amount paid for the photography service.
+
+# Contact
+Questions about these terms? Write to us at {email}.`,
+  privacyText: `{siteName} respects your privacy. This page explains what information we collect and how we use it.
+
+# What we collect
+Only what you type in the Enquire form: your names, email, phone number, wedding date, wedding location and message.
+
+# How we use it
+We use your details only to reply to your enquiry and to plan your wedding photography. We do not sell your details or share them with anyone for marketing.
+
+# How your enquiry reaches us
+Depending on how this website is set up, your enquiry is sent to our email inbox, opened in WhatsApp, or opened in your email app. These services have their own privacy policies.
+
+# Cookies and storage
+This website has no ads and no tracking. Your browser may save a small note on your own device to remember which stories you liked. It never leaves your device.
+
+# Third-party services
+This website is hosted on GitHub Pages, uses Google Fonts for text styling, and links to our Instagram page.
+
+# Your choices
+You can ask us to correct or delete the details you shared with us at any time by writing to {email}.`,
 };
+// Starter content (fully editable in admin > Packages). Used only until the owner publishes their own.
+const DEFAULT_PACKAGES = [
+  { id: 'p1', name: 'Essential', tagline: 'Wedding day coverage', price: '', popular: false, features: 'One lead photographer\nCoverage of the main wedding ceremony\nCandid and traditional photography\nEdited high-resolution photos\nPrivate online gallery' },
+  { id: 'p2', name: 'Signature', tagline: 'The complete wedding story', price: '', popular: true, features: 'Lead photographer and assistant\nTwo functions covered (for example Sangeet and Wedding)\nCandid and traditional photography\nEdited high-resolution photos\nPrivate online gallery' },
+  { id: 'p3', name: 'Premium', tagline: 'Everything, start to finish', price: '', popular: false, features: 'Multi-day coverage of all functions\nPre-wedding or couple shoot\nLead photographer and team\nEdited high-resolution photos\nPrivate online gallery\nPrinted album (design and size discussed with you)' },
+];
+const DEFAULT_FAQS = [
+  { id: 'f1', q: 'How do I book my date?', a: 'Send an enquiry with your date and location. Once we agree on the package, your date is confirmed with a booking amount.' },
+  { id: 'f2', q: 'Do you travel for weddings outside Jaipur?', a: 'Yes. Travel and stay are planned together with you and shared in the quote.' },
+  { id: 'f3', q: 'When will we get our photos?', a: 'A few sneak peeks come soon after the wedding. The full edited gallery is delivered within the timeline shared at booking.' },
+  { id: 'f4', q: 'Do you only take candid photos?', a: 'Mostly candid, documentary-style moments, along with the important family and traditional portraits.' },
+  { id: 'f5', q: 'Can we customise a package?', a: 'Absolutely. Tell me what you need and I will tailor it to your wedding and your budget.' },
+  { id: 'f6', q: 'Do we get all the photos?', a: 'You receive a carefully selected and edited set of photos from every function covered.' },
+];
+const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
+
 // Placeholder values from the first version: replaced automatically by the new defaults.
 const OLD_PLACEHOLDERS = { siteName: ['Your Name'], tagline: ['Wedding Photographer'], instagram: ['https://instagram.com/', ''] };
 function mergeSettings(saved) {
@@ -37,33 +101,48 @@ async function loadSite() {
     if (r.ok) d = await r.json();
   } catch (_) {}
   d.settings = mergeSettings(d.settings); d.stories = d.stories || [];
+  d.packages = d.packages || DEFAULT_PACKAGES; d.faqs = d.faqs || DEFAULT_FAQS; d.reviews = d.reviews || [];
   return d;
 }
 const coverOf = (s) => s.images.find((i) => i.id === s.cover) || s.images[0];
+const sm = (im) => im.small || im.thumb; // small (600px) version if it exists, else the older thumb
 const shown = (d) => d.stories.filter((s) => s.published && s.images.length);
+// Home page shows only stories ticked "Featured" in admin (if none are ticked, it shows all)
+const featuredList = (d) => { const all = shown(d), f = all.filter((s) => s.featured); return f.length ? f : all; };
+// Free, cookie-less visitor counter (GoatCounter). Only loads when a site code is set in admin > Visitors.
+function loadStats(s) {
+  const code = String(s.goatcounter || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]{2,40}$/.test(code) || window.__gc) return; window.__gc = 1;
+  window.goatcounter = { path: () => location.pathname + location.search };
+  const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${code}.goatcounter.com/count`; document.head.appendChild(sc);
+}
 
-const IG_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>';
+const IG_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><defs><radialGradient id="igG" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs><rect width="24" height="24" rx="6.2" fill="url(#igG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="16.5" cy="7.5" r="1" fill="#fff"/></svg>';
+const WA_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 1.6a10.3 10.3 0 0 0-8.9 15.5L1.7 22.4l5.4-1.4A10.3 10.3 0 1 0 12 1.6z" fill="#25D366"/><path d="M12 4.1a7.8 7.8 0 0 0-6.7 11.8l-.9 3.3 3.4-.9A7.8 7.8 0 1 0 12 4.1z" fill="none" stroke="#fff" stroke-width="1.5"/><g transform="translate(6.6 6.5) scale(.46)"><path fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg>';
 const igHandle = (url) => { const m = String(url || '').match(/instagram\.com\/([^/?#]+)/i); return m ? '@' + m[1] : 'Instagram'; };
 
 // Builds the header (logo + name, menu underneath) and footer on every page.
 function applyChrome(s, page) {
+  loadStats(s);
   page = page || document.body.dataset.page || '';
-  const nav = [['home', 'Home', './'], ['stories', 'Stories', 'stories.html'], ['about', 'About', 'about.html'], ['enquire', 'Enquire', 'enquire.html']];
+  const nav = [['home', 'Home', './'], ['stories', 'Stories', 'stories.html'], ['packages', 'Packages', 'packages.html'], ['about', 'About', 'about.html'], ['enquire', 'Enquire', 'enquire.html']];
   const hdr = $('#hdr');
   const igLink = s.instagram ? `<a class="ig" href="${esc(s.instagram)}" target="_blank" rel="noopener" aria-label="Instagram ${esc(igHandle(s.instagram))}" title="${esc(igHandle(s.instagram))}">${IG_SVG}</a>` : '';
+  const waNum = String(s.whatsapp || '').replace(/\D/g, '');
+  const waLink = waNum ? `<a class="wa" href="https://wa.me/${waNum}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">${WA_SVG}</a>` : '';
   if (hdr) hdr.innerHTML = `
     <div class="top-row">
       <a class="brand" href="./">
         ${s.logo ? `<img class="logo-img" src="${esc(s.logo)}" alt="${esc(s.siteName)} logo" onerror="this.remove()">` : ''}
         <span class="txt"><span class="name">${esc(s.siteName)}</span><span class="tag">${esc(s.tagline)}</span></span>
       </a>
-      ${igLink}
+      <div class="soc">${waLink}${igLink}</div>
     </div>
     <nav class="main">
       ${nav.map(([k, l, h]) => `<a href="${h}" class="${k === page ? 'on' : ''}">${l}</a>`).join('')}
     </nav>`;
   const ftr = $('#ftr');
-  if (ftr) ftr.textContent = `\u00A9 ${new Date().getFullYear()} ${s.footerText || s.siteName}`;
+  if (ftr) ftr.innerHTML = `<div class="ft"><span>\u00A9 ${new Date().getFullYear()} ${esc(s.footerText || s.siteName)}</span><a href="legal.html?p=terms">Terms &amp; Conditions</a><a href="legal.html?p=privacy">Privacy</a><a href="enquire.html">Contact</a></div>`;
 }
 
 // ---------- like + share ----------
