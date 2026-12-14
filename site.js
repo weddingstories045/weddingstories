@@ -43,7 +43,7 @@
     if (tiles.length >= 8) {
       mo.hidden = false; let pg = 0;
       const draw = () => {
-        const c = innerWidth < 700 ? 4 : 7, per = c * 3, pages = Math.ceil(tiles.length / per);
+        const c = innerWidth < 700 ? 6 : 7, per = c * 3, pages = Math.ceil(tiles.length / per);
         pg = ((pg % pages) + pages) % pages;
         let part = tiles.slice(pg * per, pg * per + per); if (part.length < per) part = part.concat(tiles.slice(0, per - part.length));
         mo.innerHTML = `<div class="grid" style="--c:${c}">${part.map((t) => `<a href="${t.href}"><img src="${t.src}" alt="${esc(t.alt)}" loading="lazy"></a>`).join('')}</div>${pages > 1 ? arrows : ''}`;
@@ -58,7 +58,7 @@
     else {
       car.innerHTML = `<div class="track">${stories.map((st) => `<a class="item" href="${link(st)}"><div class="ph"><img src="${sm(coverOf(st))}" alt="${esc(st.title)}" loading="lazy"></div><div class="cap">${esc(st.title)}${st.location ? ` <i>// ${esc(st.location)} //</i>` : ''}</div></a>`).join('')}</div>${stories.length > 2 ? arrows : ''}`;
       const tr = $('.track', car);
-      const step = () => (tr.querySelector('.item').getBoundingClientRect().width + 16) * (innerWidth < 700 ? 2 : 3);
+      const step = () => { const it = tr.querySelector('.item'), g = parseFloat(getComputedStyle(tr).columnGap) || 16; return (it.getBoundingClientRect().width + g) * 3; };
       const next = (dir) => { const max = tr.scrollWidth - tr.clientWidth; if (dir > 0 && tr.scrollLeft >= max - 4) tr.scrollTo({ left: 0 }); else if (dir < 0 && tr.scrollLeft <= 4) tr.scrollTo({ left: max }); else tr.scrollBy({ left: dir * step() }); };
       if (stories.length > 2) {
         $('.arr.l', car).onclick = () => { next(-1); restart(); }; $('.arr.r', car).onclick = () => { next(1); restart(); };
@@ -117,7 +117,7 @@
         <a class="rm" href="${link(st)}">Read More</a>
         <div class="acts">${actionsHTML(st)}</div>
       </article>`).join('') : '<p class="none">Stories coming soon.</p>';
-    bindActions(box, stories);
+    bindActions(box, stories, s); loadLikeCounts(box, stories, s);
   }
 
   /* ---------------- ABOUT ---------------- */
@@ -135,6 +135,7 @@
     const raw = (kind === 'privacy' ? s.privacyText : s.termsText) || DEFAULT_SETTINGS[kind === 'privacy' ? 'privacyText' : 'termsText'];
     let text = String(raw).replace(/\{siteName\}/g, s.siteName).replace(/\{email\}/g, s.email || 'the email on the Contact page');
     if (kind === 'privacy' && s.goatcounter) text += '\n\n# Visitor statistics\nWe count visits to this website using GoatCounter, a privacy-friendly service. It does not use cookies and does not collect personal information; it only records anonymous page views.';
+    if (kind === 'privacy' && !likesOff(s)) text += '\n\n# Likes\nThe like counts on stories are kept with a free public counting service. We do not send your name or any personal details to it.';
     document.title = `${title} | ${s.siteName}`;
     const out = []; let buf = [];
     const flush = () => { if (buf.length) { out.push(`<p>${buf.map(esc).join('<br>')}</p>`); buf = []; } };

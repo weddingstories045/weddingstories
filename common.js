@@ -20,6 +20,9 @@ const DEFAULT_SETTINGS = {
   whatsapp: '',
   formEndpoint: '',
   goatcounter: '',
+  siteUrl: '',
+  likeCounts: '',
+  likeNs: '',
   packagesIntro: 'Every wedding is different. These packages are a starting point. Tell me what you need and I will shape one around your story.',
   reviewsHeading: 'Love Notes',
   reviewsSubtitle: 'Kind words from the couples we have photographed',
@@ -102,6 +105,7 @@ async function loadSite() {
   } catch (_) {}
   d.settings = mergeSettings(d.settings); d.stories = d.stories || [];
   d.packages = d.packages || DEFAULT_PACKAGES; d.faqs = d.faqs || DEFAULT_FAQS; d.reviews = d.reviews || [];
+  window.__sharePages = !!d.sharePages; // admin has generated share/<slug>.html pages (photo preview when a link is pasted in WhatsApp)
   return d;
 }
 const coverOf = (s) => s.images.find((i) => i.id === s.cover) || s.images[0];
@@ -117,8 +121,8 @@ function loadStats(s) {
   const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${code}.goatcounter.com/count`; document.head.appendChild(sc);
 }
 
-const IG_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><defs><radialGradient id="igG" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs><rect width="24" height="24" rx="6.2" fill="url(#igG)"/><rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="16.5" cy="7.5" r="1" fill="#fff"/></svg>';
-const WA_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 1.6a10.3 10.3 0 0 0-8.9 15.5L1.7 22.4l5.4-1.4A10.3 10.3 0 1 0 12 1.6z" fill="#25D366"/><path d="M12 4.1a7.8 7.8 0 0 0-6.7 11.8l-.9 3.3 3.4-.9A7.8 7.8 0 1 0 12 4.1z" fill="none" stroke="#fff" stroke-width="1.5"/><g transform="translate(6.6 6.5) scale(.46)"><path fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg>';
+const IG_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>';
+const WA_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><g transform="translate(7.5 7.3) scale(.4)"><path stroke-width="3.8" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg>';
 const igHandle = (url) => { const m = String(url || '').match(/instagram\.com\/([^/?#]+)/i); return m ? '@' + m[1] : 'Instagram'; };
 
 // Builds the header (logo + name, menu underneath) and footer on every page.
@@ -142,7 +146,7 @@ function applyChrome(s, page) {
       ${nav.map(([k, l, h]) => `<a href="${h}" class="${k === page ? 'on' : ''}">${l}</a>`).join('')}
     </nav>`;
   const ftr = $('#ftr');
-  if (ftr) ftr.innerHTML = `<div class="ft"><span>\u00A9 ${new Date().getFullYear()} ${esc(s.footerText || s.siteName)}</span><a href="legal.html?p=terms">Terms &amp; Conditions</a><a href="legal.html?p=privacy">Privacy</a><a href="enquire.html">Contact</a></div>`;
+  if (ftr) ftr.innerHTML = `<div class="ft"><div class="ft-c">\u00A9 ${new Date().getFullYear()} ${esc(s.footerText || s.siteName)}</div><div class="ft-l"><a href="legal.html?p=terms">Terms &amp; Conditions</a><a href="legal.html?p=privacy">Privacy</a><a href="enquire.html">Contact</a></div></div>`;
 }
 
 // ---------- like + share ----------
@@ -153,19 +157,38 @@ function pubToast(msg) {
   let t = $('#pubToast'); if (!t) { t = document.createElement('div'); t.id = 'pubToast'; t.className = 'pub-toast'; document.body.appendChild(t); }
   t.textContent = msg; t.classList.add('show'); clearTimeout(pubToast.t); pubToast.t = setTimeout(() => t.classList.remove('show'), 2200);
 }
-const actionsHTML = (st) => { const l = likedSet().has(st.id); return `<button class="act" data-share="${st.id}">${SHARE}<span>Share</span></button><button class="act like ${l ? 'liked' : ''}" data-like="${st.id}">${HEART}<span>${l ? 'Liked' : 'Like'}</span></button>`; };
-// Likes are remembered in this visitor's browser; Share uses the phone's share sheet (or copies the link).
-function bindActions(root, list) {
+const likesOff = (s) => String((s || {}).likeCounts || '').trim().toLowerCase() === 'off';
+// Shared like counts use a free public counter (Abacus). No database of our own. If it is unreachable the count is simply hidden.
+const LIKE_API = 'https://abacus.jasoncameron.dev';
+const likeNs = (s) => {
+  const raw = (s && s.likeNs) || ('ws-' + location.hostname.split('.')[0] + '-' + (location.pathname.split('/').filter(Boolean)[0] || 'home').replace(/\.html?$/, ''));
+  return String(raw).toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 60);
+};
+const likeApi = async (path) => { const r = await fetch(`${LIKE_API}/${path}`); if (!r.ok) throw new Error('x'); const j = await r.json(); return +j.value || 0; };
+const setLC = (root, id, v) => { root.querySelectorAll(`[data-lc="${id}"]`).forEach((el) => (el.textContent = v > 0 ? v : '')); };
+function loadLikeCounts(root, list, s) {
+  if (likesOff(s)) return;
+  list.forEach((st) => likeApi(`get/${likeNs(s)}/${st.id}`).then((v) => setLC(root, st.id, v)).catch(() => {}));
+}
+const actionsHTML = (st) => { const l = likedSet().has(st.id); return `<button class="act" data-share="${st.id}">${SHARE}<span>Share</span></button><button class="act like ${l ? 'liked' : ''}" data-like="${st.id}">${HEART}<span>${l ? 'Liked' : 'Like'}</span><em class="lc" data-lc="${st.id}"></em></button>`; };
+// Likes are remembered in this visitor's browser (and counted once in the shared counter); Share uses the phone's share sheet (or copies the link).
+function bindActions(root, list, s) {
   root.addEventListener('click', async (e) => {
     const lk = e.target.closest('[data-like]'), sh = e.target.closest('[data-share]');
     if (lk) {
-      const set = likedSet(), id = lk.dataset.like; set.has(id) ? set.delete(id) : set.add(id);
+      const set = likedSet(), id = lk.dataset.like, shared = !likesOff(s);
+      if (shared && set.has(id)) { pubToast('Thank you for the love!'); return; }  // a counted like is not taken back
+      set.has(id) ? set.delete(id) : set.add(id);
       try { localStorage.setItem('ws_likes', JSON.stringify([...set])); } catch (_) {}
       const on = set.has(id); lk.classList.toggle('liked', on); lk.querySelector('span').textContent = on ? 'Liked' : 'Like';
+      if (on && shared) {
+        const em = lk.querySelector('.lc'), cur = parseInt(em.textContent, 10) || 0; setLC(root, id, cur + 1);
+        likeApi(`hit/${likeNs(s)}/${id}`).then((v) => setLC(root, id, v)).catch(() => {});
+      }
     }
     if (sh) {
       const st = list.find((x) => x.id === sh.dataset.share); if (!st) return;
-      const url = new URL('story.html?s=' + encodeURIComponent(st.slug), location.href).href;
+      const url = new URL(window.__sharePages ? 'share/' + st.slug + '.html' : 'story.html?s=' + encodeURIComponent(st.slug), location.href).href;
       if (navigator.share) { try { await navigator.share({ title: st.title, text: st.title, url }); } catch (_) {} return; }
       try { await navigator.clipboard.writeText(url); pubToast('Link copied'); } catch (_) { prompt('Copy this link', url); }
     }

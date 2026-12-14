@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://weddingstories045.github.io/weddingstories/sitemap.xml

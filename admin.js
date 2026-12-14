@@ -63,6 +63,43 @@ async function processImage(file, folder) {
 }
 const src = (p) => (pending.get(p) ? pending.get(p).url : kept.get(p) || p);
 
+// ---------- sitemap.xml + robots.txt (rebuilt on every publish, so new stories are listed for Google) ----------
+const siteBase = () => {
+  let u = String(data.settings.siteUrl || '').trim();
+  if (!u) u = cfg.repo.toLowerCase() === `${cfg.owner.toLowerCase()}.github.io` ? `https://${cfg.owner}.github.io/` : `https://${cfg.owner}.github.io/${cfg.repo}/`;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u.replace(/\/*$/, '/');
+};
+const xmlEsc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function sitemapXml() {
+  const b = siteBase(), d = new Date().toISOString().slice(0, 10);
+  const pages = ['', 'stories.html', 'packages.html', 'about.html', 'enquire.html', ...data.stories.filter((s) => s.published && s.images.length).map((s) => 'story.html?s=' + encodeURIComponent(s.slug))];
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + pages.map((p) => `  <url><loc>${xmlEsc(b + p)}</loc><lastmod>${d}</lastmod></url>`).join('\n') + '\n</urlset>\n';
+}
+const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteBase()}sitemap.xml\n`;
+
+// ---------- share pages: share/<slug>.html carries the photo + title preview for WhatsApp, then sends the visitor to the story ----------
+function shareHtml(st) {
+  const b = siteBase(), e = xmlEsc, name = data.settings.siteName || 'Wedding Stories', c = coverOf(st);
+  const title = `${st.title} | ${name}`;
+  const desc = String(st.description || '').replace(/\s+/g, ' ').trim().slice(0, 160) || [st.location, st.date].filter(Boolean).join(', ') || name;
+  const target = `story.html?s=${encodeURIComponent(st.slug)}`;
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${e(title)}</title>
+<meta name="description" content="${e(desc)}">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${e(b + target)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="${e(name)}">
+<meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}">
+<meta property="og:url" content="${e(b + 'share/' + st.slug + '.html')}"><meta property="og:image" content="${e(b + sm(c))}">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0; url=../${e(target)}">
+<script>location.replace(${JSON.stringify('../' + target)})</script>
+</head><body><p><a href="../${e(target)}">Open ${e(st.title)}</a></p></body></html>
+`;
+}
+
 // ---------- dirty state / publish ----------
 const isDirty = () => JSON.stringify(data) !== orig || pending.size > 0;
 function paintState() {
@@ -100,8 +137,17 @@ async function publish() {
         busy(true, 'Publishing...', 5 + (++done / total) * 80, `Uploaded ${done} of ${files.length} image files`);
       }
     }));
+    data.sharePages = true;
     const json = await gh(`${repoPath()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: toB64(JSON.stringify(data, null, 2)), encoding: 'base64' }) });
     entries.push({ path: 'data/site.json', mode: '100644', type: 'blob', sha: json.sha });
+    for (const [path, text] of [['sitemap.xml', sitemapXml()], ['robots.txt', robotsTxt()]]) {
+      const sb = await gh(`${repoPath()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: toB64(text), encoding: 'base64' }) });
+      entries.push({ path, mode: '100644', type: 'blob', sha: sb.sha });
+    }
+    const want = new Set();
+    data.stories.filter((s) => s.published && s.images.length).forEach((st) => { want.add(st.slug + '.html'); entries.push({ path: 'share/' + st.slug + '.html', mode: '100644', type: 'blob', content: shareHtml(st) }); });
+    let have = []; try { have = (await gh(`${repoPath()}/contents/share?ref=${cfg.branch}`)).filter((x) => x.type === 'file').map((x) => x.name); } catch (_) {}
+    have.forEach((n) => { if (!want.has(n)) entries.push({ path: 'share/' + n, mode: '100644', type: 'blob', sha: null }); });
     // delete files that are no longer used
     const before = pathsOf(JSON.parse(orig)), after = pathsOf(data);
     before.forEach((p) => { if (!after.has(p) && p.startsWith('images/')) entries.push({ path: p, mode: '100644', type: 'blob', sha: null }); });
@@ -276,7 +322,7 @@ async function upload(files) {
 const FIELDS = [
   ['siteName', 'Site / photographer name'], ['tagline', 'Tagline (under logo)'], ['heroTitle', 'Home headline'], ['heroText', 'Home intro paragraph', 'ta'],
   ['heroQuote', 'Highlighted quote'], ['storiesHeading', 'Stories section heading'], ['storiesSubtitle', 'Stories section sub-heading'], ['aboutTitle', 'About title'], ['aboutText', 'About text', 'ta'],
-  ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['footerText', 'Footer text (after the year)'], ['enquiryEvents', 'Enquiry form: event types (one per line)', 'ta'], ['enquiryBudgets', 'Enquiry form: budget ranges (one per line, leave empty to hide the budget question)', 'ta'], ['enquiryHeard', 'Enquiry form: "How did you find me?" options (one per line)', 'ta'], ['packagesIntro', 'Packages page: intro text under the heading', 'ta'], ['reviewsHeading', 'Love Notes heading (Home page)'], ['reviewsSubtitle', 'Love Notes sub-heading'], ['termsText', 'Terms & Conditions page text (blank line = new paragraph; a line starting with # is a heading; {siteName} and {email} fill in automatically)', 'tall'], ['privacyText', 'Privacy page text (same rules as above)', 'tall'], ['whatsapp', 'WhatsApp number for enquiries, with country code, digits only (e.g. 919876543210)'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
+  ['email', 'Contact email'], ['phone', 'Phone'], ['instagram', 'Instagram URL'], ['footerText', 'Footer text (after the year)'], ['enquiryEvents', 'Enquiry form: event types (one per line)', 'ta'], ['enquiryBudgets', 'Enquiry form: budget ranges (one per line, leave empty to hide the budget question)', 'ta'], ['enquiryHeard', 'Enquiry form: "How did you find me?" options (one per line)', 'ta'], ['packagesIntro', 'Packages page: intro text under the heading', 'ta'], ['reviewsHeading', 'Love Notes heading (Home page)'], ['reviewsSubtitle', 'Love Notes sub-heading'], ['siteUrl', 'Website address for Google (optional, e.g. https://weddingstoriesjaipur.com/ ). Leave empty to use the GitHub address'], ['likeCounts', 'Shared like counts: type off to turn them off (leave empty to keep them on)'], ['likeNs', 'Advanced: like counter name. Leave empty. Fill only if you move to your own domain and want to keep old like counts'], ['termsText', 'Terms & Conditions page text (blank line = new paragraph; a line starting with # is a heading; {siteName} and {email} fill in automatically)', 'tall'], ['privacyText', 'Privacy page text (same rules as above)', 'tall'], ['whatsapp', 'WhatsApp number for enquiries, with country code, digits only (e.g. 919876543210)'], ['formEndpoint', 'Form service URL (optional, e.g. Formspree). Leave empty to use visitors\' email app'],
 ];
 function renderSettings() {
   const s = data.settings;
