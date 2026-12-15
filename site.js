@@ -43,7 +43,7 @@
     if (tiles.length >= 8) {
       mo.hidden = false; let pg = 0;
       const draw = () => {
-        const c = innerWidth < 700 ? 6 : 7, per = c * 3, pages = Math.ceil(tiles.length / per);
+        const c = 7, per = c * 3, pages = Math.ceil(tiles.length / per);
         pg = ((pg % pages) + pages) % pages;
         let part = tiles.slice(pg * per, pg * per + per); if (part.length < per) part = part.concat(tiles.slice(0, per - part.length));
         mo.innerHTML = `<div class="grid" style="--c:${c}">${part.map((t) => `<a href="${t.href}"><img src="${t.src}" alt="${esc(t.alt)}" loading="lazy"></a>`).join('')}</div>${pages > 1 ? arrows : ''}`;
@@ -89,19 +89,37 @@
   }
 
   /* ---------------- PACKAGES + FAQ ---------------- */
-  if (page === 'packages') {
-    document.title = `Packages | ${s.siteName}`;
-    $('#pk-head').innerHTML = `<h2>Packages</h2>${s.packagesIntro ? `<p>${esc(s.packagesIntro)}</p>` : ''}`;
+  if (page === 'enquire') {
+    $('#pk-head').innerHTML = `<h2>Check Out Packages</h2>${s.packagesIntro ? `<p>${esc(s.packagesIntro)}</p>` : ''}`;
     const pks = (data.packages || []).filter((p) => String(p.name || '').trim());
     $('#pk').innerHTML = pks.length ? pks.map((p) => `
       <article class="pk ${p.popular ? 'pop' : ''}">${p.popular ? '<span class="ribbon">Most popular</span>' : ''}
         <h3>${esc(p.name)}</h3>${p.tagline ? `<div class="tg">${esc(p.tagline)}</div>` : ''}
         <div class="price">${String(p.price || '').trim() ? esc(p.price) : 'Contact for details'}</div>
         <ul>${lines(p.features).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-        <a class="btn" href="enquire.html?p=${encodeURIComponent(p.name)}">Enquire</a>
+        <a class="btn" href="#enqForm" data-pick="${esc(p.name)}">Choose this</a>
       </article>`).join('') : '<p class="none" style="grid-column:1/-1;padding:30px 0">Packages are being updated. Please enquire for details.</p>';
+    // phones: packages scroll sideways; the card in the middle is bigger, tapping a side card brings it to the middle
+    const grid = $('#pk'), cards = [...grid.querySelectorAll('.pk')];
+    if (cards.length > 1) {
+      const scrolls = () => grid.scrollWidth > grid.clientWidth + 4;
+      const center = (c, smooth) => grid.scrollTo({ left: c.offsetLeft - (grid.clientWidth - c.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+      const mark = () => { const mid = grid.scrollLeft + grid.clientWidth / 2; let best = null, d = 1e9; cards.forEach((c) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (x < d) { d = x; best = c; } }); cards.forEach((c) => c.classList.toggle('mid', c === best)); };
+      let raf; grid.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }, { passive: true });
+      grid.addEventListener('click', (e) => { const c = e.target.closest('.pk'); if (c && scrolls() && !c.classList.contains('mid')) { e.preventDefault(); center(c, true); } }, true);
+      const start = cards.find((c) => c.classList.contains('pop')) || cards[Math.floor(cards.length / 2)];
+      requestAnimationFrame(() => { if (scrolls()) center(start, false); mark(); });
+      addEventListener('resize', mark);
+    }
+    if (!pks.length) { $('#packages').hidden = true; $('#pkBtn').hidden = true; }
+    $('#pk').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-pick]'); if (!a || e.defaultPrevented) return; e.preventDefault();
+      const f = $('#enqForm'), m = f.elements.message;
+      if (!m.value.trim() || m.value.startsWith('Hi! I am interested')) m.value = `Hi! I am interested in the "${a.dataset.pick}" package.\n\n`;
+      f.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => f.elements.name.focus({ preventScroll: true }), 600);
+    });
     const fq = (data.faqs || []).filter((f) => String(f.q || '').trim());
-    $('#faq').innerHTML = (fq.length ? `<h2>Questions &amp; answers</h2>${fq.map((f) => `<details><summary>${esc(f.q)}</summary><div>${esc(f.a)}</div></details>`).join('')}` : '') + `<p class="pk-cta">Still have a question? <a class="more" href="enquire.html">Ask me</a></p>`;
+    $('#faq').innerHTML = (fq.length ? `<h2>Questions &amp; answers</h2>${fq.map((f) => `<details><summary>${esc(f.q)}</summary><div>${esc(f.a)}</div></details>`).join('')}` : '') + `<p class="pk-cta">Still have a question? <a class="more" href="#enqForm">Ask me</a></p>`;
   }
 
   /* ---------------- STORIES ---------------- */
@@ -128,6 +146,34 @@
     else { about.classList.add('noimg'); about.innerHTML = `<div><h2>${esc(s.aboutTitle)}</h2><p>${esc(s.aboutText)}</p>${cta}</div>`; }
   }
 
+  /* ---------------- PORTRAITS ---------------- */
+  if (page === 'portraits') {
+    const ttl = s.portraitsTitle || 'Portraits';
+    document.title = `${ttl} | ${s.siteName}`;
+    const cols = (data.portraits || []).filter((c) => c.images && c.images.length);
+    $('#pt-head').innerHTML = `<h2>${esc(ttl)}</h2>${s.portraitsIntro ? `<p>${esc(s.portraitsIntro)}</p>` : ''}${cols.length > 1 ? `<nav class="pt-nav">${cols.map((c) => `<a href="#pt-${esc(c.id)}">${esc(c.title || ttl)}</a>`).join('')}</nav>` : ''}`;
+    $('#pt').innerHTML = cols.length ? cols.map((c) => `
+      <section class="pt-col" id="pt-${esc(c.id)}">
+        <h3>${esc(c.title)}</h3>${c.description ? `<p>${esc(c.description)}</p>` : ''}
+        <div class="pt-slider"><div class="pt-track">${c.images.map((im, i) => `<figure data-c="${esc(c.id)}" data-i="${i}"><img src="${esc(im.thumb)}"${im.w ? ` width="${im.w}" height="${im.h}"` : ''} alt="${esc(im.caption || c.title)}" loading="${i < 3 ? 'eager' : 'lazy'}" draggable="false"></figure>`).join('')}</div>${c.images.length > 1 ? arrows : ''}</div>
+      </section>`).join('') : '<p class="none">Portraits coming soon.</p>';
+    document.querySelectorAll('.pt-slider').forEach((sl) => {
+      const tr = $('.pt-track', sl), l = $('.arr.l', sl), r = $('.arr.r', sl); if (!l) return;
+      l.onclick = () => tr.scrollBy({ left: -tr.clientWidth * 0.8, behavior: 'smooth' });
+      r.onclick = () => tr.scrollBy({ left: tr.clientWidth * 0.8, behavior: 'smooth' });
+    });
+    const lb = $('#lb'), lbImg = $('img', lb), cap = $('.c', lb); let cur = [], i = 0;
+    const show = (n) => { i = (n + cur.length) % cur.length; lbImg.src = cur[i].full; cap.textContent = `${i + 1} / ${cur.length}${cur[i].caption ? '  \u2014  ' + cur[i].caption : ''}`; [1, -1].forEach((k) => { const o = cur[(i + k + cur.length) % cur.length]; if (o) new Image().src = o.full; }); };
+    const open = (list, n) => { cur = list; show(n); lb.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    const close = () => { lb.classList.remove('open'); document.body.style.overflow = ''; };
+    $('#pt').addEventListener('click', (e) => { const f = e.target.closest('figure'); if (!f) return; const c = cols.find((x) => x.id === f.dataset.c); if (c) open(c.images, +f.dataset.i); });
+    $('.x', lb).onclick = close; $('.p', lb).onclick = () => show(i - 1); $('.n', lb).onclick = () => show(i + 1);
+    lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+    addEventListener('keydown', (e) => { if (!lb.classList.contains('open')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') show(i - 1); if (e.key === 'ArrowRight') show(i + 1); });
+    let sx = 0; lb.addEventListener('touchstart', (e) => (sx = e.touches[0].clientX), { passive: true });
+    lb.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1)); });
+  }
+
   /* ---------------- TERMS / PRIVACY ---------------- */
   if (page === 'legal') {
     const kind = new URLSearchParams(location.search).get('p') === 'privacy' ? 'privacy' : 'terms';
@@ -147,6 +193,7 @@
   /* ---------------- ENQUIRE ---------------- */
   if (page === 'enquire') {
     document.title = `Enquire | ${s.siteName}`;
+    if (s.enquireImage) { const bn = $('#enqBanner'); bn.innerHTML = `<img src="${esc(s.enquireImage)}" alt="" fetchpriority="high">`; bn.hidden = false; }
     const wa0 = String(s.whatsapp || '').replace(/\D/g, '');
     $('#contactLine').innerHTML = [s.email && `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`, s.phone && `<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`, wa0 && `<a href="https://wa.me/${wa0}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
     const opts = (id, text, first, must) => {

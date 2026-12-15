@@ -177,6 +177,32 @@ footer{display:block;text-align:center;max-width:1280px;margin:50px auto 0;paddi
 .pk-cta{text-align:center;margin-top:46px;color:var(--mute)}
 .pk-cta .more{margin-left:8px}
 
+.enq-banner{max-width:1280px;margin:10px auto 0;padding:0 22px}
+.enq-banner img{width:100%;aspect-ratio:5/2;object-fit:cover}
+.enq-banner+section.block.first{padding-top:34px}
+
+/* ---------- portraits page ---------- */
+.pt-head{text-align:center;max-width:760px;margin:0 auto 10px}
+.pt-head h2{font-weight:400;font-size:clamp(34px,4.4vw,54px);letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px}
+.pt-head p{color:var(--mute);font-size:18px;white-space:pre-line}
+.pt-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin-top:22px}
+.pt-nav a{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;border-bottom:1px solid transparent;padding:4px 0}
+.pt-nav a:hover{border-color:var(--ink)}
+.pt-col{margin-top:60px}
+.pt-col h3{text-align:center;font-weight:400;font-size:clamp(24px,3.2vw,36px);letter-spacing:.14em;text-transform:uppercase;line-height:1.2}
+.pt-col>p{max-width:720px;margin:12px auto 0;text-align:center;color:#4d4943;white-space:pre-line}
+.pt-slider{position:relative;margin-top:26px}
+.pt-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.pt-track::-webkit-scrollbar{display:none}
+.pt-track figure{flex:0 0 auto;height:min(64vh,560px);min-width:220px;background:#e6e0d6;scroll-snap-align:center;cursor:zoom-in;overflow:hidden}
+.pt-track img{height:100%;width:auto;display:block;max-width:none}
+.pt-slider .arr{top:50%}
+.pt-slider .arr.l{left:0}.pt-slider .arr.r{right:0}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:#fff}
+.enq .pk-link{margin:-12px 0 34px}
+.pk-sec{padding-top:30px}
+
 /* ---------- love notes (home) ---------- */
 .notes{max-width:820px;margin:0 auto;padding:0 24px;text-align:center}
 .nstack{display:grid}
@@ -221,28 +247,41 @@ form.enq-form ::placeholder{color:#8a847b;opacity:1}
 .legal p{color:#4d4943;font-size:17px;margin-bottom:12px}
 
 @media(max-width:860px){
-  header.top{padding:16px 0 0}
-  .top-row{padding:0 16px;gap:10px}
-  .brand{gap:12px;flex:1 1 auto}
-  .logo-img{width:58px;height:58px}
-  .brand .name{font-size:clamp(18px,5.3vw,28px);letter-spacing:.07em;white-space:normal;line-height:1.1}
-  .brand .tag{font-size:8px;letter-spacing:.18em;margin-top:6px}
-  .soc svg{width:23px;height:23px}
-  nav.main{margin-top:14px;padding:0 18px;gap:0;justify-content:space-between;flex-wrap:nowrap;height:52px;align-items:stretch}
-  nav.main a{display:flex;align-items:center;position:relative;font-size:clamp(9.5px,2.9vw,11.5px);letter-spacing:.14em;padding:0;border:0}
+  /* compact phone layout = the desktop composition scaled down */
+  .wrap{padding:0 14px}
+  header.top{padding:12px 0 0}
+  .top-row{padding:0 12px;gap:8px}
+  .brand{gap:10px;flex:1 1 auto}
+  .logo-img{width:42px;height:42px}
+  .brand .name{font-size:clamp(15px,4.6vw,24px);letter-spacing:.08em;white-space:nowrap;line-height:1.1}
+  .brand .tag{font-size:7.5px;letter-spacing:.2em;margin-top:4px;white-space:nowrap}
+  .soc{gap:0}.soc a{padding:5px}.soc svg{width:25px;height:25px}
+  nav.main{margin-top:10px;padding:0 12px;gap:0 clamp(12px,4.2vw,26px);justify-content:flex-start;flex-wrap:nowrap;height:40px;align-items:stretch}
+  nav.main a{display:flex;align-items:center;position:relative;font-size:clamp(9px,2.7vw,11px);letter-spacing:.16em;padding:0;border:0;white-space:nowrap}
   nav.main a:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:transparent;transition:.25s}
   nav.main a:hover:after,nav.main a.on:after{background:var(--ink)}
-  .hero{width:calc(100% - 36px);margin-top:14px;aspect-ratio:3/2}
-  .arr{width:34px;height:54px}
-  .intro{padding:40px 24px 36px}.intro p{font-size:16px}.intro h1{letter-spacing:.1em}
-  .mosaic,.car{padding:0 18px}
-  .mosaic .arr.l,.car .arr.l{left:18px}.mosaic .arr.r,.car .arr.r{right:18px}
-  .track{gap:10px}.track .item{flex-basis:calc((100% - 20px)/3)}
-  .item .cap{font-size:10px;letter-spacing:.04em;padding-top:9px}.item .cap i{display:none}
-  .sec-title{padding-top:48px}.sec-sub{font-size:9.5px;margin:10px 0 26px}
-  .banner{aspect-ratio:5/2}.banner .t{left:16px;top:12px;font-size:clamp(16px,5vw,26px)}
-  .gallery{columns:2;column-gap:8px}.gallery figure{margin-bottom:8px}
+  .hero{width:calc(100% - 24px);margin-top:10px;aspect-ratio:3/2}
+  .arr{width:28px;height:44px}.arr svg{width:18px;height:18px}
+  .intro{padding:28px 18px 26px}.intro h1{font-size:clamp(19px,5.4vw,28px);letter-spacing:.12em;margin-bottom:14px}.intro p{font-size:15px;line-height:1.85}.intro .quote{font-size:10.5px;letter-spacing:.2em;margin-top:20px}
+  .mosaic,.car{padding:0 12px}
+  .mosaic .arr.l,.car .arr.l{left:12px}.mosaic .arr.r,.car .arr.r{right:12px}
+  .track{gap:8px}.track .item{flex-basis:calc((100% - 16px)/3)}
+  .item .cap{font-size:9px;letter-spacing:.04em;padding-top:8px}.item .cap i{display:none}
+  .sec-title{padding-top:36px;font-size:clamp(22px,6.5vw,34px)}.sec-sub{font-size:8.5px;margin:8px 0 20px}
+  .story-banner{padding:0 12px}
+  .banner{aspect-ratio:5/2}.banner .t{left:14px;top:10px;font-size:clamp(15px,4.6vw,24px)}
+  .gallery{columns:2;column-gap:6px}.gallery figure{margin-bottom:6px}
+  .enq-banner{padding:0 12px}
+  .pt-track{gap:8px}.pt-track figure{height:clamp(300px,58vh,500px);min-width:180px}
+  .pt-col{margin-top:44px}
+  .pt-head p{font-size:16px}
+  .arr.l,.arr.r{opacity:.85}
+  .pk-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative;margin:0 -14px;padding:20px calc((100% - min(280px,68vw))/2 + 14px) 28px;-webkit-overflow-scrolling:touch}
+  .pk-grid::-webkit-scrollbar{display:none}
+  .pk{flex:0 0 min(280px,68vw);scroll-snap-align:center;transform:scale(.88);opacity:.55;transition:transform .35s,opacity .35s}
+  .pk.mid{transform:scale(1);opacity:1}
   .about{grid-template-columns:1fr;gap:34px}
   form.enq-form{grid-template-columns:1fr}
   footer{font-size:clamp(8.5px,2.5vw,10.5px);letter-spacing:.14em;padding-left:12px;padding-right:12px}
 }
+@media(max-width:360px){.brand .tag{font-size:6.8px;letter-spacing:.12em}}

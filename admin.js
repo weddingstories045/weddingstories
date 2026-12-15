@@ -39,7 +39,7 @@ async function connect(c) {
   try { raw = await (await gh(`${repoPath()}/contents/data/site.json?ref=${cfg.branch}&t=${Date.now()}`, { raw: true, headers: { Accept: 'application/vnd.github.raw+json' } })).text(); } catch (e) { raw = null; }
   data = raw ? JSON.parse(raw) : { settings: {}, stories: [] };
   data.stories = data.stories || []; data.settings = mergeSettings(data.settings);
-  data.packages = data.packages || JSON.parse(JSON.stringify(DEFAULT_PACKAGES)); data.faqs = data.faqs || JSON.parse(JSON.stringify(DEFAULT_FAQS)); data.reviews = data.reviews || [];
+  data.packages = data.packages || JSON.parse(JSON.stringify(DEFAULT_PACKAGES)); data.faqs = data.faqs || JSON.parse(JSON.stringify(DEFAULT_FAQS)); data.reviews = data.reviews || []; data.portraits = data.portraits || [];
   orig = JSON.stringify(data); pending.clear();
   store.set({ owner: cfg.owner, repo: cfg.repo, token: cfg.token });
 }
@@ -73,7 +73,7 @@ const siteBase = () => {
 const xmlEsc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function sitemapXml() {
   const b = siteBase(), d = new Date().toISOString().slice(0, 10);
-  const pages = ['', 'stories.html', 'packages.html', 'about.html', 'enquire.html', ...data.stories.filter((s) => s.published && s.images.length).map((s) => 'story.html?s=' + encodeURIComponent(s.slug))];
+  const pages = ['', 'portraits.html', 'stories.html', 'about.html', 'enquire.html', ...data.stories.filter((s) => s.published && s.images.length).map((s) => 'story.html?s=' + encodeURIComponent(s.slug))];
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + pages.map((p) => `  <url><loc>${xmlEsc(b + p)}</loc><lastmod>${d}</lastmod></url>`).join('\n') + '\n</urlset>\n';
 }
 const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteBase()}sitemap.xml\n`;
@@ -111,8 +111,10 @@ const pathsOf = (d) => {
   const set = new Set();
   d.stories.forEach((s) => { s.images.forEach((i) => { set.add(i.full); set.add(i.thumb); if (i.small) set.add(i.small); }); if (s.banner) set.add(s.banner); });
   if (d.settings.aboutImage) set.add(d.settings.aboutImage);
+  if (d.settings.enquireImage) set.add(d.settings.enquireImage);
   if (d.settings.logo) set.add(d.settings.logo);
   (d.reviews || []).forEach((r) => { if (r.photo) set.add(r.photo); });
+  (d.portraits || []).forEach((c) => (c.images || []).forEach((i) => { set.add(i.full); set.add(i.thumb); if (i.small) set.add(i.small); }));
   return set;
 };
 function busy(show, title, pct, msg) {
@@ -191,7 +193,7 @@ function paintHeader() {
   document.querySelectorAll('#tabs [data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === tab));
   window.scrollTo(0, 0);
 }
-function render() { paintState(); paintHeader(); ({ stories: renderStories, packages: renderPackages, reviews: renderReviews, visitors: renderVisitors, settings: renderSettings })[tab](); }
+function render() { paintState(); paintHeader(); ({ stories: renderStories, portraits: renderPortraits, packages: renderPackages, reviews: renderReviews, visitors: renderVisitors, settings: renderSettings })[tab](); }
 function changed() { paintState(); }
 
 // ---------- sortable helper ----------
@@ -331,7 +333,9 @@ function renderSettings() {
     <div class="panel"><h3>Logo (shown in the header)</h3>${s.logo ? `<img src="${src(s.logo)}" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin:12px 0;display:block">` : '<p class="hint">No logo set.</p>'}
     <input type="file" id="logoFile" accept="image/*" style="margin-top:10px"> ${s.logo ? '<button class="btn ghost sm" id="rmLogo">Remove</button>' : ''}</div>
     <div class="panel"><h3>About photo</h3>${s.aboutImage ? `<img src="${src(s.aboutImage)}" style="max-width:220px;border-radius:8px;margin:12px 0;display:block">` : '<p class="hint">No photo set.</p>'}
-    <input type="file" id="aboutFile" accept="image/*" style="margin-top:10px"> ${s.aboutImage ? '<button class="btn ghost sm" id="rmAbout">Remove</button>' : ''}</div>`;
+    <input type="file" id="aboutFile" accept="image/*" style="margin-top:10px"> ${s.aboutImage ? '<button class="btn ghost sm" id="rmAbout">Remove</button>' : ''}</div>
+    <div class="panel"><h3>Enquire page photo (optional)</h3><div class="sub" style="margin-bottom:0">Shown at the top of the Enquire page. Leave empty for no photo.</div>${s.enquireImage ? `<img src="${src(s.enquireImage)}" style="max-width:260px;border-radius:8px;margin:12px 0;display:block">` : ''}
+    <input type="file" id="enqFile" accept="image/*" style="margin-top:10px"> ${s.enquireImage ? '<button class="btn ghost sm" id="rmEnq">Remove</button>' : ''}</div>`;
   view.oninput = (e) => { const k = e.target.dataset.k; if (k) { s[k] = e.target.value; changed(); } };
   $('#aboutFile').onchange = async (e) => {
     if (!e.target.files[0]) return;
@@ -347,6 +351,13 @@ function renderSettings() {
   };
   const rl = $('#rmLogo'); if (rl) rl.onclick = () => { pending.delete(s.logo); s.logo = ''; changed(); renderSettings(); };
   const rm = $('#rmAbout'); if (rm) rm.onclick = () => { pending.delete(s.aboutImage); s.aboutImage = ''; changed(); renderSettings(); };
+  $('#enqFile').onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    const bmp = await createImageBitmap(e.target.files[0], { imageOrientation: 'from-image' });
+    const r = await resized(bmp, 1800, 0.84), p = `images/_site/enquire-${Date.now().toString(36)}.jpg`;
+    if (s.enquireImage) pending.delete(s.enquireImage); pending.set(p, r); s.enquireImage = p; changed(); renderSettings();
+  };
+  const re = $('#rmEnq'); if (re) re.onclick = () => { pending.delete(s.enquireImage); s.enquireImage = ''; changed(); renderSettings(); };
 }
 
 // ---------- packages, FAQ, love notes (simple editable lists) ----------
@@ -389,6 +400,57 @@ function renderReviews() {
   view.innerHTML = `<div class="bar"><div><h2>Love Notes</h2><div class="sub">Reviews from your couples, shown on the Home page under Real Love Stories. With no notes, that section stays hidden. Please add only real reviews.</div></div><button class="btn" id="addRv">+ Add love note</button></div><div id="rvList"></div>`;
   $('#addRv').onclick = () => { data.reviews.push(LISTS.reviews.mk()); changed(); drawList('reviews', $('#rvList')); };
   drawList('reviews', $('#rvList'));
+}
+
+// ---------- portraits (page heading + sets of photos shown as slide strips) ----------
+function drawPortraits(mount) {
+  const arr = data.portraits;
+  mount.innerHTML = arr.length ? arr.map((c, i) => `<div class="panel item" data-i="${i}">
+    <div class="ihead"><b>${esc(c.title || 'Untitled set')}</b><span class="mvs"><button class="btn ghost sm" data-act="up" title="Move up">&#8593;</button><button class="btn ghost sm" data-act="down" title="Move down">&#8595;</button><button class="btn danger sm" data-act="del">Delete</button></span></div>
+    <label>Heading</label><input data-f="title" value="${esc(c.title)}">
+    <label>Description</label><textarea data-f="description">${esc(c.description)}</textarea>
+    <label>Photos (${c.images.length})</label>
+    <div class="drop" data-drop>Tap to add photos<input type="file" accept="image/*" multiple hidden data-up></div>
+    <div class="grid">${c.images.map((im) => `<div class="img" data-id="${im.id}">${pending.has(im.full) ? '<span class="new">NEW</span>' : ''}<img src="${src(im.small || im.thumb)}" alt="" loading="lazy" draggable="false"><input placeholder="Caption (optional)" value="${esc(im.caption)}" data-cap="${im.id}"><div class="tools"><button data-imv="${im.id}" data-dir="-1" title="Move earlier">&#8249;</button><button data-idel="${im.id}" title="Delete">&#128465;</button><button data-imv="${im.id}" data-dir="1" title="Move later">&#8250;</button></div></div>`).join('')}</div>
+  </div>`).join('') : '<div class="panel hint">No portrait sets yet. Press "+ Add portrait set".</div>';
+  mount.oninput = (e) => {
+    const t = e.target, box = t.closest('.item'); if (!box) return; const c = arr[+box.dataset.i];
+    if (t.dataset.f) { c[t.dataset.f] = t.value; if (t.dataset.f === 'title') $('b', box).textContent = c.title || 'Untitled set'; changed(); }
+    else if (t.dataset.cap) { c.images.find((x) => x.id === t.dataset.cap).caption = t.value; changed(); }
+  };
+  mount.onclick = (e) => {
+    const box = e.target.closest('.item'); if (!box) return; const i = +box.dataset.i, c = arr[i];
+    if (e.target.closest('[data-drop]') && !e.target.closest('input')) { $('[data-up]', box).click(); return; }
+    const b = e.target.closest('[data-act]'), mv = e.target.closest('[data-imv]'), dl = e.target.closest('[data-idel]');
+    if (b) {
+      const a = b.dataset.act;
+      if (a === 'del') { if (!confirm('Delete this portrait set and its photos? (Takes effect when you publish.)')) return; c.images.forEach((im) => { pending.delete(im.full); pending.delete(im.thumb); if (im.small) pending.delete(im.small); }); arr.splice(i, 1); }
+      else { const j = i + (a === 'up' ? -1 : 1); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+      changed(); drawPortraits(mount);
+    } else if (mv) {
+      const k = c.images.findIndex((x) => x.id === mv.dataset.imv), j = k + +mv.dataset.dir; if (j < 0 || j >= c.images.length) return;
+      [c.images[k], c.images[j]] = [c.images[j], c.images[k]]; changed(); drawPortraits(mount);
+    } else if (dl) {
+      const k = c.images.findIndex((x) => x.id === dl.dataset.idel), [im] = c.images.splice(k, 1);
+      pending.delete(im.full); pending.delete(im.thumb); if (im.small) pending.delete(im.small); changed(); drawPortraits(mount);
+    }
+  };
+  mount.onchange = async (e) => {
+    const t = e.target; if (t.dataset.up === undefined) return;
+    const c = arr[+t.closest('.item').dataset.i], files = [...t.files].filter((f) => f.type.startsWith('image/')); if (!files.length) return;
+    let ok = 0;
+    for (let n = 0; n < files.length; n++) { toast(`Adding photo ${n + 1} of ${files.length}...`); try { c.images.push(await processImage(files[n], c.id)); ok++; } catch (_) { toast(`Could not read ${files[n].name}`, true); } }
+    changed(); drawPortraits(mount); toast(`Added ${ok} photo(s). Press "Publish changes" to put them online.`);
+  };
+}
+function renderPortraits() {
+  const s = data.settings;
+  view.innerHTML = `<div class="bar"><div><h2>Portraits</h2><div class="sub">The Portraits page. Each set has a heading, a description and photos that show as a slide strip people can swipe and tap to open.</div></div><button class="btn" id="addPt">+ Add portrait set</button></div>
+    <div class="panel"><label>Page heading</label><input data-k="portraitsTitle" value="${esc(s.portraitsTitle)}"><label>Page intro text</label><textarea data-k="portraitsIntro">${esc(s.portraitsIntro)}</textarea></div>
+    <div id="ptList"></div>`;
+  view.oninput = (e) => { const k = e.target.dataset.k; if (k) { s[k] = e.target.value; changed(); } };
+  $('#addPt').onclick = () => { data.portraits.push({ id: uid(), title: 'New portrait set', description: '', images: [] }); changed(); drawPortraits($('#ptList')); };
+  drawPortraits($('#ptList'));
 }
 
 // ---------- visitors (free GoatCounter counter) ----------

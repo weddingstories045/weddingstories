@@ -13,6 +13,9 @@ const DEFAULT_SETTINGS = {
   aboutTitle: 'About',
   aboutText: "Hi, I'm a documentary-style wedding photographer based in Jaipur. Tell me about your story, your people and your dream day, and let's make something timeless together.",
   aboutImage: '',
+  enquireImage: '',
+  portraitsTitle: 'Portraits',
+  portraitsIntro: 'Quiet, honest portraits of couples, brides, grooms and families, made with natural light and a little patience.',
   email: 'hello@example.com',
   phone: '',
   instagram: 'https://www.instagram.com/wedding_stories_jaipur/',
@@ -104,7 +107,7 @@ async function loadSite() {
     if (r.ok) d = await r.json();
   } catch (_) {}
   d.settings = mergeSettings(d.settings); d.stories = d.stories || [];
-  d.packages = d.packages || DEFAULT_PACKAGES; d.faqs = d.faqs || DEFAULT_FAQS; d.reviews = d.reviews || [];
+  d.packages = d.packages || DEFAULT_PACKAGES; d.faqs = d.faqs || DEFAULT_FAQS; d.reviews = d.reviews || []; d.portraits = d.portraits || [];
   window.__sharePages = !!d.sharePages; // admin has generated share/<slug>.html pages (photo preview when a link is pasted in WhatsApp)
   return d;
 }
@@ -129,7 +132,7 @@ const igHandle = (url) => { const m = String(url || '').match(/instagram\.com\/(
 function applyChrome(s, page) {
   loadStats(s);
   page = page || document.body.dataset.page || '';
-  const nav = [['home', 'Home', './'], ['stories', 'Stories', 'stories.html'], ['packages', 'Packages', 'packages.html'], ['about', 'About', 'about.html'], ['enquire', 'Enquire', 'enquire.html']];
+  const nav = [['home', 'Home', './'], ['portraits', 'Portraits', 'portraits.html'], ['stories', 'Stories', 'stories.html'], ['about', 'About', 'about.html'], ['enquire', 'Enquire', 'enquire.html']];
   const hdr = $('#hdr');
   const igLink = s.instagram ? `<a class="ig" href="${esc(s.instagram)}" target="_blank" rel="noopener" aria-label="Instagram ${esc(igHandle(s.instagram))}" title="${esc(igHandle(s.instagram))}">${IG_SVG}</a>` : '';
   const waNum = String(s.whatsapp || '').replace(/\D/g, '');
