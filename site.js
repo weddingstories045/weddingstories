@@ -89,15 +89,16 @@
   }
 
   /* ---------------- PACKAGES + FAQ ---------------- */
-  if (page === 'enquire') {
-    $('#pk-head').innerHTML = `<h2>Check Out Packages</h2>${s.packagesIntro ? `<p>${esc(s.packagesIntro)}</p>` : ''}`;
+  if (page === 'packages') {
+    document.title = `Packages | ${s.siteName}`;
+    $('#pk-head').innerHTML = `<h2>Packages</h2>${s.packagesIntro ? `<p>${esc(s.packagesIntro)}</p>` : ''}`;
     const pks = (data.packages || []).filter((p) => String(p.name || '').trim());
     $('#pk').innerHTML = pks.length ? pks.map((p) => `
       <article class="pk ${p.popular ? 'pop' : ''}">${p.popular ? '<span class="ribbon">Most popular</span>' : ''}
         <h3>${esc(p.name)}</h3>${p.tagline ? `<div class="tg">${esc(p.tagline)}</div>` : ''}
         <div class="price">${String(p.price || '').trim() ? esc(p.price) : 'Contact for details'}</div>
         <ul>${lines(p.features).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-        <a class="btn" href="#enqForm" data-pick="${esc(p.name)}">Choose this</a>
+        <a class="btn" href="enquire.html?p=${encodeURIComponent(p.name)}">Enquire</a>
       </article>`).join('') : '<p class="none" style="grid-column:1/-1;padding:30px 0">Packages are being updated. Please enquire for details.</p>';
     // phones: packages scroll sideways; the card in the middle is bigger, tapping a side card brings it to the middle
     const grid = $('#pk'), cards = [...grid.querySelectorAll('.pk')];
@@ -111,15 +112,8 @@
       requestAnimationFrame(() => { if (scrolls()) center(start, false); mark(); });
       addEventListener('resize', mark);
     }
-    if (!pks.length) { $('#packages').hidden = true; $('#pkBtn').hidden = true; }
-    $('#pk').addEventListener('click', (e) => {
-      const a = e.target.closest('[data-pick]'); if (!a || e.defaultPrevented) return; e.preventDefault();
-      const f = $('#enqForm'), m = f.elements.message;
-      if (!m.value.trim() || m.value.startsWith('Hi! I am interested')) m.value = `Hi! I am interested in the "${a.dataset.pick}" package.\n\n`;
-      f.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => f.elements.name.focus({ preventScroll: true }), 600);
-    });
     const fq = (data.faqs || []).filter((f) => String(f.q || '').trim());
-    $('#faq').innerHTML = (fq.length ? `<h2>Questions &amp; answers</h2>${fq.map((f) => `<details><summary>${esc(f.q)}</summary><div>${esc(f.a)}</div></details>`).join('')}` : '') + `<p class="pk-cta">Still have a question? <a class="more" href="#enqForm">Ask me</a></p>`;
+    $('#faq').innerHTML = (fq.length ? `<h2>Questions &amp; answers</h2>${fq.map((f) => `<details><summary>${esc(f.q)}</summary><div>${esc(f.a)}</div></details>`).join('')}` : '') + `<p class="pk-cta">Still have a question? <a class="more" href="enquire.html">Ask me</a></p>`;
   }
 
   /* ---------------- STORIES ---------------- */
@@ -193,6 +187,7 @@
   /* ---------------- ENQUIRE ---------------- */
   if (page === 'enquire') {
     document.title = `Enquire | ${s.siteName}`;
+    if (!(data.packages || []).some((p) => String(p.name || '').trim())) $('#pkBtn').hidden = true;
     if (s.enquireImage) { const bn = $('#enqBanner'); bn.innerHTML = `<img src="${esc(s.enquireImage)}" alt="" fetchpriority="high">`; bn.hidden = false; }
     const wa0 = String(s.whatsapp || '').replace(/\D/g, '');
     $('#contactLine').innerHTML = [s.email && `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`, s.phone && `<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`, wa0 && `<a href="https://wa.me/${wa0}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');

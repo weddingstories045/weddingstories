@@ -73,7 +73,7 @@ const siteBase = () => {
 const xmlEsc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function sitemapXml() {
   const b = siteBase(), d = new Date().toISOString().slice(0, 10);
-  const pages = ['', 'portraits.html', 'stories.html', 'about.html', 'enquire.html', ...data.stories.filter((s) => s.published && s.images.length).map((s) => 'story.html?s=' + encodeURIComponent(s.slug))];
+  const pages = ['', 'portraits.html', 'stories.html', 'packages.html', 'about.html', 'enquire.html', ...data.stories.filter((s) => s.published && s.images.length).map((s) => 'story.html?s=' + encodeURIComponent(s.slug))];
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + pages.map((p) => `  <url><loc>${xmlEsc(b + p)}</loc><lastmod>${d}</lastmod></url>`).join('\n') + '\n</urlset>\n';
 }
 const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteBase()}sitemap.xml\n`;
