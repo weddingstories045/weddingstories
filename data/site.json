@@ -11,13 +11,19 @@
     "aboutTitle": "About",
     "aboutText": "Hi, I'm a documentary-style wedding photographer based in Jaipur. Tell me about your story, your people and your dream day, and let's make something timeless together.",
     "aboutImage": "",
+    "enquireImage": "",
+    "portraitsTitle": "Portraits",
+    "portraitsIntro": "Quiet, honest portraits of couples, brides, grooms and families, made with natural light and a little patience.",
     "email": "weddingstories045@gmail.com",
     "phone": "+917742009060",
     "instagram": "https://www.instagram.com/wedding_stories_jaipur/",
     "footerText": "Wedding Stories Jaipur",
-    "whatsapp": "917742009060",
+    "whatsapp": "916378926802",
     "formEndpoint": "",
     "goatcounter": "weddingstoriesjaipur",
+    "siteUrl": "",
+    "likeCounts": "",
+    "likeNs": "",
     "packagesIntro": "Every wedding is different. These packages are a starting point. Tell me what you need and I will shape one around your story.",
     "reviewsHeading": "Love Notes",
     "reviewsSubtitle": "Kind words from the couples we have photographed",
@@ -159,5 +165,7 @@
       "a": "You receive a carefully selected and edited set of photos from every function covered."
     }
   ],
-  "reviews": []
+  "reviews": [],
+  "portraits": [],
+  "sharePages": true
 }
